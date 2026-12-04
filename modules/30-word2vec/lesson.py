@@ -339,6 +339,38 @@ def _(jnp, mo, plt, trained):
 
 
 @app.cell
+def _(mo, np, trained):
+    _out = mo.md("")
+    if trained is not None:
+        import shutil as _shutil
+
+        from tensorboardX import SummaryWriter as _SummaryWriter
+
+        _dir = mo.notebook_dir().parent.parent / "runs" / "30-word2vec" / "tb"
+        _shutil.rmtree(_dir, ignore_errors=True)
+        _n = min(5000, len(trained["i2w"]))                    # the vocabulary is sorted most frequent first
+        with _SummaryWriter(str(_dir)) as _w:
+            _w.add_embedding(np.asarray(trained["E"][:_n]), metadata=list(trained["i2w"][:_n]), tag="word2vec")
+        _files = sorted(str(f.relative_to(_dir)) for f in _dir.rglob("*") if f.is_file())
+        _meta = (next(_dir.rglob("metadata.tsv"))).read_text().splitlines()[:6]
+        _out = mo.md(f"""
+    **The whole space, in TensorBoard.** The PCA picture above shows a few hand-picked words. TensorBoard's
+    **embedding projector** (Smilkov et al., 2016) shows thousands, in 3-D, with PCA, t-SNE or UMAP, and a search
+    box. This cell wrote the {_n:,} most frequent words' vectors with `tensorboardX`'s `add_embedding`:
+    `runs/30-word2vec/tb/` now holds {", ".join(f"`{f}`" for f in _files)} (the vectors as tab-separated text,
+    one word per line in `metadata.tsv`: {", ".join(_meta)}, …).
+
+    Run `make tensorboard`, open **http://127.0.0.1:6006**, and choose **Projector** among the tabs at the top
+    (or in the drop-down next to them). Search for *revolver* and select it: the right panel lists its nearest neighbours by cosine
+    similarity, the same question your `cosine_neighbors` answered in section 7, and the plot highlights them.
+    Switch to t-SNE and let it run a few hundred iterations: t-SNE keeps each word's nearest neighbours close,
+    so words that share contexts gather into clusters that two PCA directions can't show.
+    """)
+    _out
+    return
+
+
+@app.cell
 def _(ex, lj, mo, time, trained, w2v):
     _out = mo.md("Train the model above first.")
     if trained is not None and not lj.attempt(ex.cosine_neighbors, trained["E"], 0, 1).ok:

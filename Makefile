@@ -34,6 +34,14 @@ url: ## Print the marimo URL (with access token)
 down: ## Stop marimo
 	-podman rm -f learn-jax
 
+tensorboard: ## Start TensorBoard on http://127.0.0.1:6006 for everything under runs/ (modules 11, 30)
+	-@podman rm -f learn-jax-tb >/dev/null 2>&1
+	DETACH=1 NAME=learn-jax-tb PORT=6006 $(RUN) tensorboard --logdir /course/runs --host 0.0.0.0 --port 6006
+	@echo "TensorBoard: http://127.0.0.1:6006"
+
+tensorboard-down: ## Stop TensorBoard
+	-podman rm -f learn-jax-tb
+
 lesson: ## Open one lesson in marimo: make lesson N=03
 	-@podman rm -f learn-jax >/dev/null 2>&1
 	$(NB) $(RUN) marimo edit $(MOD)/lesson.py --headless --host 0.0.0.0 --port $(PORT)
@@ -174,4 +182,4 @@ links: ## Link the first JAX API mentions to the docs, then check every external
 lint: ## Ruff
 	$(RUN) ruff check learnjax modules tools tests
 
-.PHONY: rosetta rosetta-browse help build lock build-torch up url down lesson torch-lesson read md test progress check shell papers lineage links lint aws-plan aws-howto bench lms-build lms-up lms-down export-models quant-lab quant-lab-9b lms-bench llama-download llama-up llama-down llama-bench rag-data book-image render site pdf glossary
+.PHONY: tensorboard tensorboard-down rosetta rosetta-browse help build lock build-torch up url down lesson torch-lesson read md test progress check shell papers lineage links lint aws-plan aws-howto bench lms-build lms-up lms-down export-models quant-lab quant-lab-9b lms-bench llama-download llama-up llama-down llama-bench rag-data book-image render site pdf glossary

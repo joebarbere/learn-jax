@@ -565,6 +565,18 @@ The papers behind each module's ideas, with a line on why each matters. Read a m
 - **[LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architectures](https://arxiv.org/abs/2509.14252)** — Huang, LeCun, Balestriero, 2025. A JEPA term added to fine-tuning: predict the code view's embedding from the text view's.
 - **[On Calibration of Modern Neural Networks](https://arxiv.org/abs/1706.04599)** — Guo, Pleiss, Sun, Weinberger, 2017. Deep classifiers are overconfident; ECE measures it and one temperature fixes most of it.
 
+## Part 10 — Milestones, rebuilt in JAX
+
+### 53 · Changing the picture, not the network: saliency, adversarial examples, DeepDream and style transfer (2013–2016)
+
+- **[Very Deep Convolutional Networks for Large-Scale Image Recognition](https://arxiv.org/abs/1409.1556)** — Simonyan, Zisserman, 2014. VGG: 3×3 convolutions stacked 16–19 deep. The network every method here looks through.
+- **[Deep Inside Convolutional Networks: Visualising Image Classification Models and Saliency Maps](https://arxiv.org/abs/1312.6034)** — Simonyan, Vedaldi, Zisserman, 2013. The gradient of a class score with respect to the pixels: saliency maps and class visualisation.
+- **[Intriguing properties of neural networks](https://arxiv.org/abs/1312.6199)** — Szegedy et al., 2013. Adversarial examples: imperceptible changes, found by optimising the input, that flip a classifier.
+- **[Explaining and Harnessing Adversarial Examples](https://arxiv.org/abs/1412.6572)** — Goodfellow, Shlens, Szegedy, 2014. The fast gradient sign method, and the argument that linearity, not overfitting, makes networks fragile.
+- **[Inceptionism: Going Deeper into Neural Networks](https://research.google/blog/inceptionism-going-deeper-into-neural-networks/)** — Mordvintsev, Olah, Tyka, 2015. DeepDream: amplify whatever a layer already sees, at several scales, with random shifts.
+- **[A Neural Algorithm of Artistic Style](https://arxiv.org/abs/1508.06576)** — Gatys, Ecker, Bethge, 2015. Content as deep features, style as Gram matrices of features, and an image optimised to match both.
+- **[Perceptual Losses for Real-Time Style Transfer and Super-Resolution](https://arxiv.org/abs/1603.08155)** — Johnson, Alahi, Fei-Fei, 2016. Train a network once with Gatys's loss, then stylise in one forward pass.
+
 ## Books
 
 For a second pass, or a different angle. Most are free to read online from their authors; each entry says so.

@@ -686,6 +686,22 @@ PAPERS.update({
             "A JEPA term added to fine-tuning: predict the code view's embedding from the text view's."),
          _p("On Calibration of Modern Neural Networks", "Guo, Pleiss, Sun, Weinberger", 2017, arxiv("1706.04599"),
             "Deep classifiers are overconfident; ECE measures it and one temperature fixes most of it.")],
+    53: [_p("Very Deep Convolutional Networks for Large-Scale Image Recognition", "Simonyan, Zisserman", 2014,
+            arxiv("1409.1556"), "VGG: 3×3 convolutions stacked 16–19 deep. The network every method here looks through."),
+         _p("Deep Inside Convolutional Networks: Visualising Image Classification Models and Saliency Maps",
+            "Simonyan, Vedaldi, Zisserman", 2013, arxiv("1312.6034"),
+            "The gradient of a class score with respect to the pixels: saliency maps and class visualisation."),
+         _p("Intriguing properties of neural networks", "Szegedy et al.", 2013, arxiv("1312.6199"),
+            "Adversarial examples: imperceptible changes, found by optimising the input, that flip a classifier."),
+         _p("Explaining and Harnessing Adversarial Examples", "Goodfellow, Shlens, Szegedy", 2014, arxiv("1412.6572"),
+            "The fast gradient sign method, and the argument that linearity, not overfitting, makes networks fragile."),
+         _p("Inceptionism: Going Deeper into Neural Networks", "Mordvintsev, Olah, Tyka", 2015,
+            "https://research.google/blog/inceptionism-going-deeper-into-neural-networks/",
+            "DeepDream: amplify whatever a layer already sees, at several scales, with random shifts."),
+         _p("A Neural Algorithm of Artistic Style", "Gatys, Ecker, Bethge", 2015, arxiv("1508.06576"),
+            "Content as deep features, style as Gram matrices of features, and an image optimised to match both."),
+         _p("Perceptual Losses for Real-Time Style Transfer and Super-Resolution", "Johnson, Alahi, Fei-Fei", 2016,
+            arxiv("1603.08155"), "Train a network once with Gatys's loss, then stylise in one forward pass.")],
 })
 
 

@@ -6,13 +6,13 @@ Each operation the course introduces, written five ways: the formula (and how pa
 
 - **Arrays and reductions:** [sum along an axis](#sum-along-an-axis), [broadcasting (outer sum)](#broadcasting-outer-sum), [cumulative sum](#cumulative-sum), [scatter-add (update at indices)](#scatter-add-update-at-indices), [batched matrix multiply (einsum)](#batched-matrix-multiply-einsum), [max and argmax (reductions)](#max-and-argmax-reductions), [mean, standard deviation and median](#mean-standard-deviation-and-median), [boolean masks: where, any and all](#boolean-masks-where-any-and-all), [ranges and grids](#ranges-and-grids), [stack, concatenate and split](#stack-concatenate-and-split), [moving axes: transpose, moveaxis and swapaxes](#moving-axes-transpose-moveaxis-and-swapaxes), [repeat, tile and broadcast_to](#repeat-tile-and-broadcastto), [pad and roll](#pad-and-roll), [flip an axis](#flip-an-axis), [sort and argsort](#sort-and-argsort), [cumulative product](#cumulative-product), [identity, diagonal and triangular matrices](#identity-diagonal-and-triangular-matrices), [segment sum (group-by add)](#segment-sum-group-by-add), [difference-in-means direction](#difference-in-means-direction)
 - **Elementwise math:** [exp, log and powers](#exp-log-and-powers), [trig and sign functions](#trig-and-sign-functions), [log1p and expm1 (accurate near zero)](#log1p-and-expm1-accurate-near-zero), [clip, maximum and minimum (elementwise)](#clip-maximum-and-minimum-elementwise), [round to bfloat16](#round-to-bfloat16)
-- **Linear algebra:** [dot product](#dot-product), [linear layer](#linear-layer), [L2 norm](#l2-norm), [cosine similarity](#cosine-similarity), [solve a linear system](#solve-a-linear-system), [eigenvalues of a symmetric matrix](#eigenvalues-of-a-symmetric-matrix), [trace of a matrix](#trace-of-a-matrix), [low-rank approximation (SVD)](#low-rank-approximation-svd), [determinant](#determinant), [least squares](#least-squares), [triangular solve (forward substitution)](#triangular-solve-forward-substitution), [bilinear resize of a grid (position-embedding interpolation)](#bilinear-resize-of-a-grid-position-embedding-interpolation), [rank-one edit of a weight matrix (ROME)](#rank-one-edit-of-a-weight-matrix-rome), [directional ablation of a weight matrix](#directional-ablation-of-a-weight-matrix), [total influence in a graph](#total-influence-in-a-graph)
-- **Calculus and autodiff:** [gradient](#gradient), [Jacobian](#jacobian), [value and gradient together](#value-and-gradient-together), [Jacobian-vector product (forward mode)](#jacobian-vector-product-forward-mode), [vector-Jacobian product (reverse mode)](#vector-jacobian-product-reverse-mode), [Hessian](#hessian), [stop-gradient](#stop-gradient), [attribution patching](#attribution-patching), [JEPA loss: masked squared error in embedding space](#jepa-loss-masked-squared-error-in-embedding-space)
+- **Linear algebra:** [dot product](#dot-product), [linear layer](#linear-layer), [L2 norm](#l2-norm), [cosine similarity](#cosine-similarity), [solve a linear system](#solve-a-linear-system), [eigenvalues of a symmetric matrix](#eigenvalues-of-a-symmetric-matrix), [trace of a matrix](#trace-of-a-matrix), [low-rank approximation (SVD)](#low-rank-approximation-svd), [determinant](#determinant), [least squares](#least-squares), [Gram matrix of features (style)](#gram-matrix-of-features-style), [triangular solve (forward substitution)](#triangular-solve-forward-substitution), [bilinear resize of a grid (position-embedding interpolation)](#bilinear-resize-of-a-grid-position-embedding-interpolation), [rank-one edit of a weight matrix (ROME)](#rank-one-edit-of-a-weight-matrix-rome), [directional ablation of a weight matrix](#directional-ablation-of-a-weight-matrix), [total influence in a graph](#total-influence-in-a-graph)
+- **Calculus and autodiff:** [gradient](#gradient), [Jacobian](#jacobian), [value and gradient together](#value-and-gradient-together), [Jacobian-vector product (forward mode)](#jacobian-vector-product-forward-mode), [vector-Jacobian product (reverse mode)](#vector-jacobian-product-reverse-mode), [Hessian](#hessian), [stop-gradient](#stop-gradient), [total variation (smoothness penalty)](#total-variation-smoothness-penalty), [adversarial example: fast gradient sign method](#adversarial-example-fast-gradient-sign-method), [attribution patching](#attribution-patching), [JEPA loss: masked squared error in embedding space](#jepa-loss-masked-squared-error-in-embedding-space)
 - **Random numbers:** [normal samples](#normal-samples), [uniform samples](#uniform-samples), [random integers](#random-integers), [categorical sampling](#categorical-sampling), [Bernoulli samples](#bernoulli-samples), [shuffle (random permutation)](#shuffle-random-permutation), [sample without replacement](#sample-without-replacement), [He (Kaiming) normal initialization](#he-kaiming-normal-initialization)
 - **Control flow and transforms:** [apply a function to every row: vmap and lax.map](#apply-a-function-to-every-row-vmap-and-laxmap), [loop with carried state: lax.scan](#loop-with-carried-state-laxscan), [fixed and open-ended loops: fori_loop and while_loop](#fixed-and-open-ended-loops-foriloop-and-whileloop), [branches: lax.cond and lax.switch](#branches-laxcond-and-laxswitch)
 - **Probability and information:** [softmax](#softmax), [log-sum-exp](#log-sum-exp), [cross-entropy from logits](#cross-entropy-from-logits), [KL divergence](#kl-divergence), [log-softmax](#log-softmax), [one-hot encoding](#one-hot-encoding), [binary cross-entropy from logits](#binary-cross-entropy-from-logits), [perplexity](#perplexity), [skip-gram negative-sampling loss](#skip-gram-negative-sampling-loss), [distillation loss (teacher's top-k, temperature T)](#distillation-loss-teachers-top-k-temperature-t), [masked diffusion loss (MDLM)](#masked-diffusion-loss-mdlm), [sigmoid image-text loss (SigLIP)](#sigmoid-image-text-loss-siglip), [naive Bayes readout for binary features](#naive-bayes-readout-for-binary-features), [refusal score](#refusal-score), [per-token KL: forward, reverse, Jensen-Shannon](#per-token-kl-forward-reverse-jensen-shannon)
-- **Optimization:** [Adam update](#adam-update), [clip by global norm](#clip-by-global-norm), [SGD with momentum](#sgd-with-momentum), [RMSProp](#rmsprop), [AdamW (decoupled weight decay)](#adamw-decoupled-weight-decay), [learning-rate schedules (warmup, cosine, linear)](#learning-rate-schedules-warmup-cosine-linear), [Muon: orthogonalized update (Newton–Schulz)](#muon-orthogonalized-update-newtonschulz), [TIES merging of task vectors](#ties-merging-of-task-vectors), [elastic weight consolidation penalty](#elastic-weight-consolidation-penalty), [EMA of weights (target encoder)](#ema-of-weights-target-encoder)
-- **Neural network layers:** [ReLU and leaky ReLU](#relu-and-leaky-relu), [GELU](#gelu), [sigmoid, log-sigmoid and softplus](#sigmoid-log-sigmoid-and-softplus), [SiLU (swish)](#silu-swish), [LayerNorm](#layernorm), [RMSNorm](#rmsnorm), [BatchNorm (training mode)](#batchnorm-training-mode), [GroupNorm](#groupnorm), [dropout (inverted)](#dropout-inverted), [2-D convolution](#2-d-convolution), [max pooling](#max-pooling), [transposed convolution](#transposed-convolution), [embedding lookup](#embedding-lookup), [dynamic slice (a window at a traced position)](#dynamic-slice-a-window-at-a-traced-position), [LoRA forward](#lora-forward), [perceptron update](#perceptron-update), [Hopfield network: energy and update](#hopfield-network-energy-and-update), [n-gram hash (multiplicative XOR)](#n-gram-hash-multiplicative-xor), [causal depthwise dilated convolution](#causal-depthwise-dilated-convolution), [TopK sparse code](#topk-sparse-code)
+- **Optimization:** [Adam update](#adam-update), [clip by global norm](#clip-by-global-norm), [SGD with momentum](#sgd-with-momentum), [RMSProp](#rmsprop), [AdamW (decoupled weight decay)](#adamw-decoupled-weight-decay), [learning-rate schedules (warmup, cosine, linear)](#learning-rate-schedules-warmup-cosine-linear), [Muon: orthogonalized update (Newton–Schulz)](#muon-orthogonalized-update-newtonschulz), [L-BFGS (quasi-Newton optimisation)](#l-bfgs-quasi-newton-optimisation), [TIES merging of task vectors](#ties-merging-of-task-vectors), [elastic weight consolidation penalty](#elastic-weight-consolidation-penalty), [EMA of weights (target encoder)](#ema-of-weights-target-encoder)
+- **Neural network layers:** [ReLU and leaky ReLU](#relu-and-leaky-relu), [GELU](#gelu), [sigmoid, log-sigmoid and softplus](#sigmoid-log-sigmoid-and-softplus), [SiLU (swish)](#silu-swish), [LayerNorm](#layernorm), [RMSNorm](#rmsnorm), [BatchNorm (training mode)](#batchnorm-training-mode), [GroupNorm](#groupnorm), [dropout (inverted)](#dropout-inverted), [2-D convolution](#2-d-convolution), [max pooling](#max-pooling), [transposed convolution](#transposed-convolution), [embedding lookup](#embedding-lookup), [dynamic slice (a window at a traced position)](#dynamic-slice-a-window-at-a-traced-position), [LoRA forward](#lora-forward), [perceptron update](#perceptron-update), [Hopfield network: energy and update](#hopfield-network-energy-and-update), [instance normalization](#instance-normalization), [n-gram hash (multiplicative XOR)](#n-gram-hash-multiplicative-xor), [causal depthwise dilated convolution](#causal-depthwise-dilated-convolution), [TopK sparse code](#topk-sparse-code)
 - **Attention and transformers:** [scaled dot-product attention (causal)](#scaled-dot-product-attention-causal), [grouped-query attention](#grouped-query-attention), [rotary position embedding (RoPE)](#rotary-position-embedding-rope), [SwiGLU feed-forward](#swiglu-feed-forward), [mixture-of-experts routing (top-k with grouped matmul)](#mixture-of-experts-routing-top-k-with-grouped-matmul), [LatentMoE layer](#latentmoe-layer), [Engram context gate](#engram-context-gate)
 - **Sampling and inference:** [KV cache write](#kv-cache-write), [temperature and top-k filter](#temperature-and-top-k-filter), [top-p (nucleus) filter](#top-p-nucleus-filter), [int8 absmax quantization](#int8-absmax-quantization), [importance-weighted quantization](#importance-weighted-quantization)
 - **Sequence and state-space models:** [LSTM cell](#lstm-cell), [2-D RNN sweep (MDRNN)](#2-d-rnn-sweep-mdrnn), [linear recurrence as a parallel scan](#linear-recurrence-as-a-parallel-scan), [long convolution via FFT](#long-convolution-via-fft), [decayed linear attention (recurrent form)](#decayed-linear-attention-recurrent-form), [gated delta rule](#gated-delta-rule)
@@ -2162,6 +2162,65 @@ def lstsq(X, y):
 - PyTorch's default driver is `gelsy` (QR with pivoting) on the CPU, but on a GPU the only driver is `gels`, which assumes X has full rank.
 - The normal equations square the condition number, so the loop version loses accuracy on nearly collinear features; the library calls don't form $X^\top X$.
 
+### Gram matrix of features (style)
+
+*Module 53.*
+
+Multiply a layer's feature map by its own transpose: entry (c, d) is how strongly channels c and d fire together, averaged over every position. Where things are is thrown away and what co-occurs is kept, which is why it captures a painting's texture and not its layout.
+
+$$
+G_{cd} = \frac{1}{HW}\sum_{p=1}^{HW} F_{pc} F_{pd},\quad G = \tfrac{1}{HW} F^\top F
+$$
+
+**In papers:** $G^l_{ij} = \sum_k F^l_{ik} F^l_{jk}$ (Gatys et al. 2015, channels as rows, unnormalised; the style loss then divides by $4N_l^2M_l^2$)
+
+**Shapes:** `features (H, W, C) -> (C, C)`
+
+**Index form:** `einsum(hwc,hwd->cd  (then / (H·W)), ...)`
+
+**Python**
+
+```python
+def gram(img):
+    H, W, C = len(img), len(img[0]), len(img[0][0])
+    pix = [img[i][j] for i in range(H) for j in range(W)]
+    return [[sum(p[c] * p[d] for p in pix) / (H * W) for d in range(C)] for c in range(C)]
+```
+
+**NumPy**
+
+```python
+import numpy as np
+
+def gram(img):
+    F = img.reshape(-1, img.shape[-1])
+    return F.T @ F / F.shape[0]
+```
+
+**JAX**
+
+```python
+def gram(img):
+    F = img.reshape(-1, img.shape[-1])
+    return F.T @ F / F.shape[0]
+```
+
+**PyTorch**
+
+```python
+import torch
+import torch.nn.functional as F
+
+def gram(img):
+    F = img.reshape(-1, img.shape[-1])
+    return F.T @ F / F.shape[0]
+```
+
+**Where they differ**
+
+- PyTorch feature maps are (C, H, W): there F is (C, H·W) and the Gram matrix is F Fᵀ, not Fᵀ F.
+- Normalisations differ between papers and code (by H·W, by C·H·W, or not at all); each one rescales the style weight you need, so copy the weight together with the normalisation.
+
 ### triangular solve (forward substitution)
 
 *Module 41.*
@@ -2988,6 +3047,133 @@ def grad_f(x):
 
 - PyTorch's `.detach()` is the same operation. Without it the gradient here would be `2 * x`.
 - Uses in the course: DQN's target network values (Module 34), the straight-through trick and auxiliary losses that must not move part of a model (Module 17).
+
+### total variation (smoothness penalty)
+
+*Module 53.*
+
+Add up how much each pixel differs from its neighbour below and to its right. Optimising an image through a network tends to add high-frequency speckle; this term charges for it and the image stays smooth.
+
+$$
+\mathrm{TV}(x) = \operatorname{mean}_{i,j,c}(x_{i+1,j,c} - x_{i,j,c})^2 + \operatorname{mean}_{i,j,c}(x_{i,j+1,c} - x_{i,j,c})^2
+$$
+
+**In papers:** $\sum_{i,j} \big((x_{i,j+1} - x_{ij})^2 + (x_{i+1,j} - x_{ij})^2\big)^{\beta/2}$ (Mahendran & Vedaldi 2015; $\beta = 1$ is Rudin–Osher–Fatemi's original)
+
+**Shapes:** `image (H, W, C) -> scalar`
+
+**Python**
+
+```python
+def tv(img):
+    H, W, C = len(img), len(img[0]), len(img[0][0])
+    down = [(img[i + 1][j][c] - img[i][j][c]) ** 2 for i in range(H - 1) for j in range(W) for c in range(C)]
+    right = [(img[i][j + 1][c] - img[i][j][c]) ** 2 for i in range(H) for j in range(W - 1) for c in range(C)]
+    return sum(down) / len(down) + sum(right) / len(right)
+```
+
+**NumPy**
+
+```python
+import numpy as np
+
+def tv(img):
+    return np.mean(np.diff(img, axis=0) ** 2) + np.mean(np.diff(img, axis=1) ** 2)
+```
+
+**JAX**
+
+```python
+import jax.numpy as jnp
+
+def tv(img):
+    return jnp.mean(jnp.diff(img, axis=0) ** 2) + jnp.mean(jnp.diff(img, axis=1) ** 2)
+```
+
+**PyTorch**
+
+```python
+import torch
+
+def tv(img):
+    return torch.diff(img, dim=0).pow(2).mean() + torch.diff(img, dim=1).pow(2).mean()
+```
+
+**Where they differ**
+
+- Squared differences (this course, Johnson et al.'s code) smooth gently; absolute differences, the original total variation, keep sharp edges and flatten everything else.
+- With a batch axis first, the differences are along axes 1 and 2, not 0 and 1.
+
+### adversarial example: fast gradient sign method
+
+*Module 53.*
+
+Take the gradient of the loss with respect to the input instead of the weights, and move every input value a fixed small step ε in the direction that raises the loss. Here the model is a linear classifier, so the gradient has a closed form: Wᵀ(p − onehot).
+
+$$
+x' = \operatorname{clip}_{[0,1]}\!\big(x + \epsilon\,\operatorname{sign}(\nabla_x\, \ell(f(x), y))\big),\quad \ell = -\log\operatorname{softmax}(f(x))_y
+$$
+
+**In papers:** $\tilde x = x + \epsilon\,\operatorname{sign}(\nabla_x J(\theta, x, y))$ (Goodfellow et al. 2014)
+
+**Shapes:** `x (D,), W (D, K), b (K,), label, eps -> x' (D,)`
+
+**Python**
+
+```python
+import math
+
+def fgsm(x, W, b, label, eps):
+    D, K = len(W), len(b)
+    z = [sum(x[i] * W[i][k] for i in range(D)) + b[k] for k in range(K)]
+    m = max(z)
+    e = [math.exp(v - m) for v in z]
+    p = [v / sum(e) for v in e]
+    g = [sum(W[i][k] * (p[k] - (k == label)) for k in range(K)) for i in range(D)]   # dℓ/dx
+    sign = lambda v: (v > 0) - (v < 0)
+    return [min(1.0, max(0.0, x[i] + eps * sign(g[i]))) for i in range(D)]
+```
+
+**NumPy**
+
+```python
+import numpy as np
+
+def fgsm(x, W, b, label, eps):
+    z = x @ W + b
+    p = np.exp(z - z.max())
+    p /= p.sum()
+    g = W @ (p - np.eye(len(b))[label])                  # dℓ/dx for a linear model
+    return np.clip(x + eps * np.sign(g), 0, 1)
+```
+
+**JAX**
+
+```python
+import jax
+import jax.numpy as jnp
+
+def fgsm(x, W, b, label, eps):
+    loss = lambda x: -jax.nn.log_softmax(x @ W + b)[label]
+    return jnp.clip(x + eps * jnp.sign(jax.grad(loss)(x)), 0, 1)
+```
+
+**PyTorch**
+
+```python
+import torch
+
+def fgsm(x, W, b, label, eps):
+    x = x.clone().requires_grad_(True)
+    loss = torch.nn.functional.cross_entropy((x @ W + b)[None], torch.tensor([label]))
+    loss.backward()
+    return (x + eps * x.grad.sign()).clamp(0, 1).detach()
+```
+
+**Where they differ**
+
+- `jax.grad` differentiates with respect to the first argument; to get the gradient for the *image* rather than the weights, make the image the argument (or use `argnums`).
+- In PyTorch the input needs `requires_grad_(True)`, and the model's weights should be frozen (`requires_grad_(False)`) or their `.grad` fills up for nothing.
 
 ### attribution patching
 
@@ -5391,7 +5577,7 @@ def adamw(p, grads, lr=0.1, wd=0.01):
 
 ### learning-rate schedules (warmup, cosine, linear)
 
-*Module 05; also 11, 16, 34.*
+*Module 05; also 11, 16, 34, 53.*
 
 Change the step size over training: ramp it up from small (warmup), then let it glide down along half a cosine wave, or along a straight line.
 
@@ -5403,7 +5589,7 @@ $$
 
 **Shapes:** `steps -> one learning rate per step (two schedules)`
 
-**JAX names:** `optax.warmup_cosine_decay_schedule`, `optax.linear_schedule`
+**JAX names:** `optax.warmup_cosine_decay_schedule`, `optax.linear_schedule`, `optax.cosine_decay_schedule`
 
 **Python**
 
@@ -5483,6 +5669,7 @@ def schedules(steps, init=0.1, peak=1.0, warmup=3, total=10, end=0.05):
 - PyTorch's `LinearLR` works in *factors* of the base lr and requires `start_factor > 0`: warming up from exactly 0 needs `LambdaLR` instead.
 - After the schedule ends, optax holds the end value; PyTorch's `CosineAnnealingLR` is periodic and climbs back up (here 0.05 → 0.097 at step 11) unless you stop calling `sched.step()`, as the PyTorch tab does.
 - Some papers count warmup as 1 to $T_w$ instead of 0 to $T_w - 1$; check which step gets the peak.
+- Without warmup, `optax.cosine_decay_schedule(peak, decay_steps, alpha)` is the cosine part alone, ending at `alpha · peak`.
 
 ### Muon: orthogonalized update (Newton–Schulz)
 
@@ -5596,6 +5783,125 @@ def muon_step(G, lr=0.1, steps=5, a=3.4445, b=-4.7750, c=2.0315, eps=1e-8):
 - `torch.optim.Muon` exists (PyTorch 2.9+) but runs Newton–Schulz in bfloat16 and reads a weight as (d_out, d_in), so its shape factor uses the other axis; its numbers match this formula only to about 10%. The PyTorch tab is the float32 formula by hand.
 - optax treats axis 0 as the input (fan-in) axis, matching Flax's (d_in, d_out) kernels. Muon is for hidden 2-D weights only; embeddings, the output head, biases and norm gains stay on AdamW (Module 05 §11).
 - Module 05's `newton_schulz` exercise builds the orthogonalization step; try it before reading these tabs.
+
+### L-BFGS (quasi-Newton optimisation)
+
+*Module 53.*
+
+Gradient descent with a better direction: keep the last few steps s and the gradient changes y they caused, and use them to estimate the curvature, so long narrow valleys are crossed in a few steps. A line search picks the step size. Here it minimises a quadratic, whose exact minimum is A⁻¹b.
+
+$$
+d_k = -H_k \nabla f(x_k),\quad x_{k+1} = x_k + \alpha_k d_k,\quad H_k \approx (\nabla^2 f)^{-1} \text{ from } (s_i, y_i) = (x_{i+1} - x_i,\ \nabla f_{i+1} - \nabla f_i)
+$$
+
+**In papers:** Nocedal & Wright, Algorithm 7.4 (the two-loop recursion); Gatys et al. optimised the image with L-BFGS
+
+**Shapes:** `A (n, n) positive definite, b (n,) -> argmin ½xᵀAx − bᵀx (n,)`
+
+**JAX names:** `optax.lbfgs`, `optax.value_and_grad_from_state`
+
+**Python**
+
+```python
+def lbfgs(A, b, steps=20, m=5):
+    n = len(b)
+    dot = lambda u, v: sum(p * q for p, q in zip(u, v))
+    Av = lambda v: [dot(row, v) for row in A]
+    grad = lambda x: [a - c for a, c in zip(Av(x), b)]
+    x, g, hist = [0.0] * n, [-c for c in b], []
+    for _ in range(steps):
+        if dot(g, g) < 1e-24:
+            break
+        q, alphas = list(g), []
+        for s, y in reversed(hist):                     # two-loop recursion, first loop
+            a = dot(s, q) / dot(y, s)
+            alphas.append(a)
+            q = [qi - a * yi for qi, yi in zip(q, y)]
+        if hist:
+            s, y = hist[-1]
+            q = [qi * dot(s, y) / dot(y, y) for qi in q]
+        for (s, y), a in zip(hist, reversed(alphas)):    # second loop
+            beta = dot(y, q) / dot(y, s)
+            q = [qi + (a - beta) * si for qi, si in zip(q, s)]
+        d = [-qi for qi in q]
+        t = -dot(g, d) / dot(d, Av(d))                  # exact line search on a quadratic
+        x_new = [xi + t * di for xi, di in zip(x, d)]
+        g_new = grad(x_new)
+        hist = (hist + [([a - c for a, c in zip(x_new, x)], [a - c for a, c in zip(g_new, g)])])[-m:]
+        x, g = x_new, g_new
+    return x
+```
+
+**NumPy**
+
+```python
+import numpy as np
+
+def lbfgs(A, b, steps=20, m=5):
+    x, g, hist = np.zeros_like(b), -b, []
+    for _ in range(steps):
+        if g @ g < 1e-24:
+            break
+        q, alphas = g.copy(), []
+        for s, y in reversed(hist):
+            a = s @ q / (y @ s)
+            alphas.append(a)
+            q -= a * y
+        if hist:
+            s, y = hist[-1]
+            q *= s @ y / (y @ y)
+        for (s, y), a in zip(hist, reversed(alphas)):
+            q += (a - y @ q / (y @ s)) * s
+        d = -q
+        x_new = x + (-(g @ d) / (d @ A @ d)) * d
+        g_new = A @ x_new - b
+        hist = (hist + [(x_new - x, g_new - g)])[-m:]
+        x, g = x_new, g_new
+    return x
+```
+
+**JAX**
+
+```python
+import jax.numpy as jnp
+import optax
+
+def lbfgs(A, b, steps=20, m=5):
+    f = lambda x: 0.5 * x @ A @ x - b @ x
+    opt = optax.lbfgs(memory_size=m)                     # zoom line search by default
+    vg = optax.value_and_grad_from_state(f)              # reuses the line search's last evaluation
+    x = jnp.zeros_like(b)
+    state = opt.init(x)
+    for _ in range(steps):
+        v, g = vg(x, state=state)
+        u, state = opt.update(g, state, x, value=v, grad=g, value_fn=f)
+        x = optax.apply_updates(x, u)
+    return x
+```
+
+**PyTorch**
+
+```python
+import torch
+
+def lbfgs(A, b, steps=20, m=5):
+    x = torch.zeros_like(b, requires_grad=True)
+    opt = torch.optim.LBFGS([x], lr=1, max_iter=steps, history_size=m, line_search_fn="strong_wolfe",
+                            tolerance_grad=1e-12, tolerance_change=1e-15)
+    def closure():
+        opt.zero_grad()
+        loss = 0.5 * x @ A @ x - b @ x
+        loss.backward()
+        return loss
+    opt.step(closure)                                    # one call runs up to max_iter iterations
+    return x.detach()
+```
+
+**Where they differ**
+
+- On a quadratic with an exact line search, L-BFGS finds the minimum of an n-dimensional problem in at most n steps, like conjugate gradients; on a network's loss it needs a line search and some luck.
+- optax's `lbfgs` needs the loss function itself (`value_fn`) for its line search; `value_and_grad_from_state` reuses the value and gradient the line search already computed.
+- `torch.optim.LBFGS` runs a whole inner loop per `step(closure)` call (`max_iter`), and does no line search unless you pass `line_search_fn="strong_wolfe"`.
 
 ### TIES merging of task vectors
 
@@ -7008,6 +7314,73 @@ def hopfield(patterns, probe):
 - Updating units one at a time (asynchronously) is what guarantees the energy never rises; updating all at once can oscillate between two states.
 - Module 29 picks the unit at random each step (`jax.random.randint` + `fold_in`); this entry sweeps in order so every library gives the same answer.
 - `sign(0)` is 0 in all three libraries, which would zero a unit; the update keeps $s_i$ instead.
+
+### instance normalization
+
+*Module 53; also 11.*
+
+Normalise each channel of one image over that image's own pixels: subtract its mean, divide by its standard deviation. Unlike batch norm nothing is shared between images, so a photo's own contrast is removed before a style network repaints it.
+
+$$
+\hat x_{hwc} = \frac{x_{hwc} - \mu_c}{\sqrt{\sigma_c^2 + \epsilon}},\quad \mu_c = \operatorname{mean}_{h,w} x_{hwc},\ \sigma^2_c = \operatorname{var}_{h,w} x_{hwc}
+$$
+
+**In papers:** $y_{tijk} = \frac{x_{tijk} - \mu_{ti}}{\sqrt{\sigma^2_{ti} + \epsilon}}$ (Ulyanov et al. 2016: $t$ image, $i$ channel, $j, k$ position)
+
+**Shapes:** `one image (H, W, C) -> (H, W, C)`
+
+**Python**
+
+```python
+import math
+
+def inorm(img, eps=1e-5):
+    H, W, C = len(img), len(img[0]), len(img[0][0])
+    out = [[[0.0] * C for _ in range(W)] for _ in range(H)]
+    for c in range(C):
+        vals = [img[i][j][c] for i in range(H) for j in range(W)]
+        mu = sum(vals) / len(vals)
+        var = sum((v - mu) ** 2 for v in vals) / len(vals)
+        for i in range(H):
+            for j in range(W):
+                out[i][j][c] = (img[i][j][c] - mu) / math.sqrt(var + eps)
+    return out
+```
+
+**NumPy**
+
+```python
+import numpy as np
+
+def inorm(img, eps=1e-5):
+    mu, var = img.mean((0, 1)), img.var((0, 1))
+    return (img - mu) / np.sqrt(var + eps)
+```
+
+**JAX**
+
+```python
+import jax.numpy as jnp
+
+def inorm(img, eps=1e-5):
+    mu, var = img.mean((0, 1)), img.var((0, 1))
+    return (img - mu) / jnp.sqrt(var + eps)
+```
+
+**PyTorch**
+
+```python
+import torch
+
+def inorm(img, eps=1e-5):
+    x = img.permute(2, 0, 1)[None]                      # (1, C, H, W): PyTorch's layout
+    return torch.nn.functional.instance_norm(x, eps=eps)[0].permute(1, 2, 0)
+```
+
+**Where they differ**
+
+- Batch norm averages over the batch *and* the pixels; layer norm over the channels (and pixels); instance norm over the pixels only; group norm over the pixels and a group of channels.
+- The variance is the population variance (divide by H·W), as in `np.var`; `torch.var` defaults to H·W − 1.
 
 ### n-gram hash (multiplicative XOR)
 
@@ -9951,10 +10324,13 @@ Every JAX, optax and Flax name the lessons use for math, and the entry that expl
 | `optax.chain` | [clip by global norm](#clip-by-global-norm) |
 | `optax.clip_by_global_norm` | [clip by global norm](#clip-by-global-norm) |
 | `optax.contrib.muon` | [Muon: orthogonalized update (Newton–Schulz)](#muon-orthogonalized-update-newtonschulz) |
+| `optax.cosine_decay_schedule` | [learning-rate schedules (warmup, cosine, linear)](#learning-rate-schedules-warmup-cosine-linear) |
 | `optax.incremental_update` | [EMA of weights (target encoder)](#ema-of-weights-target-encoder) |
+| `optax.lbfgs` | [L-BFGS (quasi-Newton optimisation)](#l-bfgs-quasi-newton-optimisation) |
 | `optax.linear_schedule` | [learning-rate schedules (warmup, cosine, linear)](#learning-rate-schedules-warmup-cosine-linear) |
 | `optax.rmsprop` | [RMSProp](#rmsprop) |
 | `optax.sgd` | [SGD with momentum](#sgd-with-momentum) |
 | `optax.sigmoid_binary_cross_entropy` | [binary cross-entropy from logits](#binary-cross-entropy-from-logits) |
 | `optax.softmax_cross_entropy_with_integer_labels` | [cross-entropy from logits](#cross-entropy-from-logits) |
+| `optax.value_and_grad_from_state` | [L-BFGS (quasi-Newton optimisation)](#l-bfgs-quasi-newton-optimisation) |
 | `optax.warmup_cosine_decay_schedule` | [learning-rate schedules (warmup, cosine, linear)](#learning-rate-schedules-warmup-cosine-linear) |

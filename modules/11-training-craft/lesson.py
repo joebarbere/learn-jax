@@ -40,7 +40,7 @@ def _(mo):
     initialization · fix it again with LayerNorm and RMSNorm (the one in your deepseek-v3-jax model) and see why BatchNorm fell out of favor for language models · see
     why residual connections let gradients reach the first layer · make a small model overfit on purpose and
     rein it in with dropout and weight decay · learn a debugging playbook (overfit one batch, watch the
-    gradient norm, catch NaNs at the source) · checkpoint with Orbax and resume *bit-identically* · write a backward pass by hand and match [`jax.grad`](https://docs.jax.dev/en/latest/_autosummary/jax.grad.html#jax.grad) ("Backprop Ninja").
+    gradient norm, catch NaNs at the source) · checkpoint with Orbax and resume *bit-identically* · write a backward pass by hand and match [`jax.grad`](https://docs.jax.dev/en/latest/_autosummary/jax.grad.html#jax.grad) ("Backprop Ninja") · feed the GPU from JPEG files with a Grain pipeline · log runs to TensorBoard.
 
     Module 10 got an MLP to ~88% on Fashion-MNIST with defaults that quietly did a lot of work. This module
     is about those defaults — and what to do when they aren't enough.
@@ -877,6 +877,250 @@ def _(mo, quiz):
 
 @app.cell
 def _(mo):
+    import sys as _sys
+
+    import grain
+
+    _sys.path.insert(0, str(mo.notebook_dir()))
+    import pipeline as P
+    return P, grain
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    ## 9 · Feeding the GPU: input pipelines with Grain
+
+    Every dataset so far was a NumPy array already in memory: Fashion-MNIST is 47 MB, and a batch is one slice.
+    Real image datasets are files, and each example needs work on the CPU before the GPU sees it: read the JPEG,
+    decode it, resize, crop, flip. If that work runs in the training loop, the GPU waits for it every step. The
+    measurement below uses 1,024 photos from COCO (Module 43's dataset) and `pipeline.decode_crop`: decode, scale,
+    take a random 128 × 128 crop, flip half of them. The GPU job is a small three-layer CNN's training step
+    (`pipeline.make_step`), on batches of 64.
+    """)
+    return
+
+
+@app.cell
+def _(P, jax, mo, np, time):
+    from learnjax.data import coco_val2017 as _coco
+
+    _c = _coco()
+    pipe_files = [str(_c["image_dir"] / f) for _, f in _c["images"][:1024]]
+    _rng = np.random.default_rng(0)
+    _t0 = time.perf_counter()
+    _batch = np.stack([P.decode_crop(f, _rng) for f in pipe_files[:256]])
+    loop_rate = 256 / (time.perf_counter() - _t0)
+
+    cnn_step = P.make_step()
+    _p = P.init_cnn()
+    _x, _y = jax.device_put(_batch[:64]), jax.device_put(np.arange(64) % 10)
+    jax.block_until_ready(cnn_step(_p, _x, _y))
+    _t0 = time.perf_counter()
+    for _ in range(20):
+        _p, _v = cnn_step(_p, _x, _y)
+    jax.block_until_ready(_v)
+    step_s = (time.perf_counter() - _t0) / 20
+    gpu_rate = 64 / step_s
+    mo.md(f"""
+    | | images per second |
+    |---|---|
+    | decoding and cropping in a Python loop, one CPU thread | **{loop_rate:,.0f}** |
+    | the GPU's training step, data already on the GPU | **{gpu_rate:,.0f}** ({1000 * step_s:.1f} ms per batch of 64) |
+
+    Fed by the loop, the GPU would be busy {100 * loop_rate / gpu_rate:.0f}% of the time. The usual fix is not a
+    faster GPU but more CPU work at once, started ahead of time.
+    """)
+    return cnn_step, gpu_rate, loop_rate, pipe_files, step_s
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **Grain** is the JAX ecosystem's data loader (Google's, the successor to `tf.data` for JAX users). A pipeline
+    is a chain of small steps on a dataset you can index:
+
+    ```python
+    ds = (grain.MapDataset.source(files)          # anything with __len__ and __getitem__
+          .shuffle(seed=0)                        # a random permutation, recomputed each epoch
+          .random_map(P.DecodeCrop(), seed=1)     # per-example transform with its own random generator
+          .batch(64))                             # stack 64 examples into one array
+    it = iter(ds.to_iter_dataset(grain.ReadOptions(num_threads=8, prefetch_buffer_size=128)))
+    ```
+
+    Up to `.batch`, nothing runs: a `MapDataset` is a description, and `ds[i]` computes batch `i` on demand.
+    `to_iter_dataset` turns it into a stream read by `num_threads` threads that keep up to
+    `prefetch_buffer_size` examples ready ahead of the consumer. Threads help here because decoding a JPEG
+    happens in C inside Pillow, which releases Python's global interpreter lock.
+    """)
+    return
+
+
+@app.cell
+def _(P, gpu_rate, grain, loop_rate, mo, pipe_files, plt, time):
+    import os as _os
+
+    def make_pipeline(files, threads, seed=0):
+        _ds = (grain.MapDataset.source(files).shuffle(seed=seed).random_map(P.DecodeCrop(), seed=seed + 1)
+               .batch(64))
+        return _ds.to_iter_dataset(grain.ReadOptions(num_threads=threads, prefetch_buffer_size=128))
+
+    _rates = {}
+    for _th in (1, 2, 4, 8):
+        _t0 = time.perf_counter()
+        _n = sum(b.shape[0] for b in make_pipeline(pipe_files[:512], _th))
+        _rates[_th] = _n / (time.perf_counter() - _t0)
+    _fig, _ax = plt.subplots(figsize=(6.4, 2.8))
+    _ax.bar([str(t) for t in _rates], list(_rates.values()), label="Grain, decode + crop")
+    _ax.axhline(loop_rate, color="gray", ls=":", label="Python loop")
+    _ax.axhline(gpu_rate, color="C3", ls="--", label="what the GPU can take")
+    _ax.set(xlabel="threads", ylabel="images / s")
+    _ax.legend(fontsize=8)
+    _fig.tight_layout()
+    mo.vstack([_fig, mo.md(f"""
+    {_rates[8] / loop_rate:.1f}× the loop's rate with 8 threads ({_rates[8]:,.0f} images/s), on this machine's
+    {_os.cpu_count()} CPU threads. The GPU can still take more than that: for a model this small the
+    input pipeline is the bottleneck, which is common for image training, and the reason big image jobs decode on
+    many machines or store their data already decoded.
+    """)])
+    return (make_pipeline,)
+
+
+@app.cell
+def _(P, cnn_step, jax, make_pipeline, mo, np, pipe_files, step_s, time):
+    def _epoch(batches):
+        _p, _busy, _t0 = P.init_cnn(), 0, time.perf_counter()
+        for _b in batches:
+            _p, _v = cnn_step(_p, jax.device_put(_b), jax.device_put(np.arange(len(_b)) % 10))
+            _busy += 1
+        jax.block_until_ready(_v)
+        return time.perf_counter() - _t0, _busy
+
+    def _serial():
+        _rng = np.random.default_rng(0)
+        for _i in range(0, 512, 64):
+            yield np.stack([P.decode_crop(f, _rng) for f in pipe_files[_i:_i + 64]])
+
+    _ts, _n = _epoch(_serial())
+    _tg, _ = _epoch(make_pipeline(pipe_files[:512], 8))
+    mo.md(f"""
+    One epoch of 512 photos, 8 training steps:
+
+    | loader | epoch time | GPU busy |
+    |---|---|---|
+    | decode in the loop, then step | {_ts:.2f} s | {100 * _n * step_s / _ts:.0f}% |
+    | Grain, 8 threads, prefetching while the GPU steps | **{_tg:.2f} s** | {100 * _n * step_s / _tg:.0f}% |
+
+    The prefetch buffer is what overlaps the two: while the GPU runs step $k$, the threads are already decoding
+    batches $k+1, k+2, \\ldots$ JAX helps from its side too: `cnn_step` returns before the GPU finishes
+    (asynchronous dispatch, Module 06), so the Python loop goes straight back to fetch the next batch.
+    """)
+    return
+
+
+@app.cell
+def _(make_pipeline, mo, np, pipe_files):
+    _it = iter(make_pipeline(pipe_files[:256], 4))
+    next(_it)
+    _state = _it.get_state()
+    _a = next(_it)
+    _it.set_state(_state)
+    _b = next(_it)
+    _one = next(iter(make_pipeline(pipe_files[:256], 1)))
+    _eight = next(iter(make_pipeline(pipe_files[:256], 8)))
+    mo.md(f"""
+    **Resuming, again.** Section 7 said a checkpoint must hold the data position; for an in-memory array that was
+    one step number. A Grain iterator has `get_state()` and `set_state()`: save the state, take a batch, restore,
+    take a batch again, and the two are **{"identical" if np.array_equal(_a, _b) else "different"}**. The state
+    is small, `{_state}`, so it goes into the Orbax checkpoint next to the weights (Grain ships an Orbax handler,
+    `grain.checkpoint`). And because every example's random crop comes from a generator derived from the seed
+    and the example's index, the batches don't depend on the thread count either: the first batch with 1 thread
+    and with 8 is **{"identical" if np.array_equal(_one, _eight) else "different"}**.
+
+    Two things this section doesn't run. When the per-example work is pure Python (tokenising with a Python
+    library, say), threads can't run it in parallel, and Grain's `.mp_prefetch(grain.MultiprocessingOptions(
+    num_workers=8))` uses worker processes instead; they have to import your transforms, so those live in a
+    file (here `pipeline.py`) and the script needs an `if __name__ == "__main__":` guard, which a notebook can't
+    give it reliably. And at scale the source is not a list of JPEGs but large files with random access
+    (Grain's `ArrayRecord` format), sharded so each machine reads only its part (`grain.sharding`).
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    ## 10 · Logging experiments: TensorBoard
+
+    Every run in this course printed numbers or drew a plot when it finished. With many runs that stops scaling:
+    you want the curves *while* training runs, side by side with last week's runs, without writing plotting code
+    each time. **TensorBoard** (from TensorFlow, 2015) is the oldest common answer: the training loop appends
+    records to an **event file** in a run's directory, and a small web server draws every run under a folder.
+    It doesn't need TensorFlow: `tensorboardX` writes the files from any Python program, and `tensorboard` is
+    only the viewer. (Weights & Biases, MLflow and Aim work the same way, with a hosted or local server.)
+
+    Below, three runs of section 5's MLP at different learning rates, each logging its loss and learning rate
+    every step and a histogram of its first layer's weights every 50 steps, to
+    `runs/11-training-craft/tb/<run name>/`.
+    """)
+    return
+
+
+@app.cell
+def _(batch_at, make_model, mo, nnx, np, runs_dir, shutil, train_step, train_x, train_y):
+    from tensorboardX import SummaryWriter
+
+    tb_dir = runs_dir / "tb"
+    shutil.rmtree(tb_dir, ignore_errors=True)
+    _lrs = {"lr_3e-4": 3e-4, "lr_1e-3": 1e-3, "lr_1e-2": 1e-2}
+    for _name, _lr in _lrs.items():
+        _m, _o = make_model(lr=_lr)
+        _m.train()
+        with SummaryWriter(str(tb_dir / _name)) as _w:
+            _w.add_text("config", f"MLP 784-512-512-10, AdamW lr={_lr}, batch 100")
+            for _s in range(300):
+                _loss = float(train_step(_m, _o, *batch_at(train_x, train_y, _s)))
+                _w.add_scalar("train/loss", _loss, _s)
+                _w.add_scalar("train/lr", _lr, _s)
+                if _s % 50 == 0:
+                    _w.add_histogram("weights/l1", np.asarray(nnx.state(_m)["l1"]["kernel"][...]), _s)
+    _files = sorted(str(p.relative_to(runs_dir)) for p in tb_dir.rglob("events.*"))
+    mo.md("Wrote " + ", ".join(f"`{f}`" for f in _files) + ".")
+    return (tb_dir,)
+
+
+@app.cell
+def _(mo, plt, tb_dir):
+    from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
+
+    _fig, _ax = plt.subplots(figsize=(6.4, 2.8))
+    _tags = None
+    for _run in sorted(tb_dir.iterdir()):
+        _acc = EventAccumulator(str(_run), size_guidance={"scalars": 0, "histograms": 0})
+        _acc.Reload()
+        _tags = _acc.Tags()
+        _ev = _acc.Scalars("train/loss")
+        _ax.plot([e.step for e in _ev], [e.value for e in _ev], label=_run.name, lw=1)
+        _nh = len(_acc.Histograms("weights/l1"))
+    _ax.set(xlabel="step", ylabel="train/loss", yscale="log")
+    _ax.legend(fontsize=8)
+    _fig.tight_layout()
+    mo.vstack([_fig, mo.md(f"""
+    Read back from the event files with TensorBoard's own reader (`EventAccumulator`), not from the training
+    loop: scalar tags {_tags['scalars']}, histogram tags {_tags['histograms']} ({_nh} snapshots per run), and
+    text {_tags.get('tensors', [])}. To see them in TensorBoard itself, run `make tensorboard` and open
+    **http://127.0.0.1:6006**: every run under `runs/` appears, with the loss curves overlaid (the left panel's
+    regex box filters runs), the weight histograms stacked over time, and the config text. `make tensorboard-down`
+    stops it.
+
+    Two habits make a log useful months later: put the configuration in the log (the `config` text here, or
+    `add_hparams` for a sortable table across runs), and give runs names that say what changed.
+    """)])
+    return
+
+
+@app.cell
+def _(mo):
     import learnjax.papers as _papers
 
     mo.md(_papers.papers_md(11))
@@ -894,6 +1138,11 @@ def _(mo):
     * Zhang & Sennrich, [Root Mean Square Layer Normalization](https://arxiv.org/abs/1910.07467).
     * Google Research, [Deep Learning Tuning Playbook](https://github.com/google-research/tuning_playbook).
     * Orbax docs: [Checkpointing](https://orbax.readthedocs.io/en/latest/guides/checkpoint/checkpointing_pytrees.html).
+    * Grain docs: [Dataset basics](https://google-grain.readthedocs.io/en/latest/tutorials/dataset_basic_tutorial.html)
+      — `MapDataset`, `IterDataset`, threads, worker processes and checkpointing the iterator.
+    * TensorBoard docs: [Get started](https://www.tensorflow.org/tensorboard/get_started) — the viewer's tabs;
+      `tensorboardX`'s [`SummaryWriter`](https://tensorboardx.readthedocs.io/en/latest/tensorboard.html) writes the
+      same files without TensorFlow.
 
     **Next:** Module 12 — convolutional networks: building an assumption about images into the architecture.
     """)

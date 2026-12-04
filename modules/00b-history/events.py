@@ -112,6 +112,12 @@ EVENTS = [
          "what": "2013–2015: a deep Q-network learns dozens of Atari games from the screen and the score alone.",
          "why_it_mattered": "Deep reinforcement learning is born.",
          "module": "34-deep-rl-alphazero", "url": W + "Deep_reinforcement_learning"},
+    {"year": 2013, "title": "Adversarial examples", "who": "Christian Szegedy and colleagues; Ian Goodfellow, "
+         "Jonathon Shlens, Christian Szegedy (2014)",
+         "what": "Changes too small to see, found by following the gradient with respect to the pixels, make an "
+              "image classifier confidently wrong.",
+         "why_it_mattered": "Showed that high accuracy is not robustness, and started adversarial machine learning.",
+         "module": "53-style-transfer", "url": "https://arxiv.org/abs/1312.6199"},
     {"year": 2014, "title": "Generative adversarial networks", "who": "Ian Goodfellow and colleagues",
          "what": "A generator and a discriminator trained against each other produce realistic images.",
          "why_it_mattered": "Started the modern era of generative models.",
@@ -129,6 +135,13 @@ EVENTS = [
          "what": "Residual connections let networks go over 100 layers deep; wins ImageNet 2015.",
          "why_it_mattered": "Residual connections are in every modern architecture, Transformers included.",
          "module": "11-training-craft", "url": W + "Residual_neural_network"},
+    {"year": 2015, "title": "DeepDream and neural style transfer", "who": "Alexander Mordvintsev, Chris Olah, Mike "
+         "Tyka (Google); Leon Gatys, Alexander Ecker, Matthias Bethge",
+         "what": "Optimising an image through a frozen network: DeepDream amplified whatever a layer saw; style "
+              "transfer repainted a photo with a painting's textures, matched as Gram matrices of VGG features.",
+         "why_it_mattered": "Neural-network art reached the public, and the idea of a loss computed by a pretrained "
+                            "network (a perceptual loss) spread across image generation.",
+         "module": "53-style-transfer", "url": "https://arxiv.org/abs/1508.06576"},
     {"year": 2016, "title": "AlphaGo beats Lee Sedol", "who": "DeepMind",
          "what": "Neural networks plus tree search win 4–1 against one of the world's best Go players.",
          "why_it_mattered": "Go was thought to be a decade away from falling to machines.",

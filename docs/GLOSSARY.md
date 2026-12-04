@@ -1,6 +1,6 @@
 # Glossary
 
-634 terms from the course, each with the module that teaches it and the others where it matters; read a term's module section for the full story.
+646 terms from the course, each with the module that teaches it and the others where it matters; read a term's module section for the full story.
 
 [#](#symbols) · [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [H](#h) · [I](#i) · [J](#j) · [K](#k) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [Q](#q) · [R](#r) · [S](#s) · [T](#t) · [U](#u) · [V](#v) · [W](#w) · [X](#x)
 
@@ -29,6 +29,7 @@
 - **adapter** — A small set of trainable weights added to a frozen model to specialize it, like a LoRA update. Can be shipped separately and swapped. *(Module 20; also 26, 27, 35.)* Origin: Houlsby et al., 2019.
 - **additive attention** — The first attention: score each encoder state against the decoder state with a small MLP, softmax, and average. Added to seq2seq for translation. *(Module 31.)* Origin: Bahdanau, Cho, Bengio, 2014.
 - **advantage** — How much better an action's outcome was than a baseline expectation; positive advantages are reinforced, negative ones suppressed. *(Module 26.)*
+- **adversarial example** — An input changed slightly, often invisibly, so that a model gets it wrong. Found by following the gradient of the model's loss with respect to the input rather than the weights. *(Module 53.)* Origin: Szegedy et al., 2013.
 - **agent** — An LLM that directs its own process: in a loop it decides which tool to call, reads the result and continues until done. *(Module 39; also 19, 26, 34, 38.)*
 - **agent loop** — The core of an agent: send the conversation to the model, execute any tool call it makes, append the result, repeat until it answers (or a turn limit hits). *(Module 39.)*
 - **AI winter** — A period when funding and interest in AI collapsed after over-promising: roughly the mid-1970s and again the late 1980s to early 1990s. *(Module 00b; also 29.)*
@@ -161,6 +162,7 @@
 - **decode** — The second phase of generation: produce one token per step, each reading all the weights and the KV cache. Memory-bandwidth-bound. *(Module 18; also 17, 19, 41.)*
 - **decoder-only** — A transformer with only causally masked self-attention, trained to predict the next token. The architecture of GPT and nearly every modern LLM. *(Module 16.)*
 - **deep learning** — Machine learning with neural networks of many layers, trained end to end by gradient descent on large data. It took off in 2012, when AlexNet won ImageNet on GPUs. *(Module 00b; also 06, 08, 12, 22.)*
+- **DeepDream** — Feature visualization started from a photo: repeatedly change the image to make a layer's activations larger, so whatever the layer half-sees (eyes, dogs, arches) is drawn in. *(Module 53.)* Origin: Mordvintsev, Olah & Tyka, 2015.
 - **DeepSeek Sparse Attention** — DeepSeek V3.2's attention: a small ReLU-scored indexer ranks every past token and each query reads only the top k (2,048); the indexer is trained to match the main attention's weights. *(Module 44.)* Origin: DeepSeek-AI, 2025.
 - **DeepSeek-V3** — DeepSeek's 2024 MoE LLM combining MLA, DeepSeekMoE, aux-loss-free balancing and MTP. The owner's deepseek-v3-jax replication is a recurring reference in this course. *(Module 17; also 05, 08, 11, 13, 16.)* Origin: DeepSeek-AI, 2024.
 - **delta rule** — Update a memory by writing only the error: S ← S + β k (v − Sᵀk)ᵀ, one gradient step on ‖Sᵀk − v‖². In a linear-attention layer it overwrites a key's old value instead of adding to it. *(Module 41.)* Origin: Widrow & Hoff, 1960; Schlag et al., 2021.
@@ -224,8 +226,10 @@
 - **family tree** — The course's registry of about fifty models, the models each one builds on, and the building blocks each uses, filed by slot (position, normalization, attention, …). *(Module 00b; also 16, 17.)*
 - **fan-in** — The number of inputs (fan-in) or outputs (fan-out) of a layer, used to scale initial weights and some optimizer updates. *(Module 11; also 05.)*
 - **Fashion-MNIST** — 70,000 28×28 grayscale images of clothing in 10 classes: the course's image benchmark for regression, MLPs and CNNs. *(Module 09; also 07, 10, 11, 12, 33.)* Origin: Xiao, Rasul, Vollgraf, 2017.
+- **fast gradient sign method** — The one-step adversarial example: move every pixel by a fixed small amount ε in the direction that increases the loss, the sign of its gradient. *(Module 53.)* Origin: Goodfellow, Shlens & Szegedy, 2014.
 - **fast weights** — A weight matrix written by the network itself while it reads its input, rather than by training. A linear-attention state is one: a key→value map built from the tokens seen so far. *(Module 41.)* Origin: Schmidhuber, 1992.
 - **feature** — One input variable to a model. In interpretability, a direction in activation space that represents a concept. *(Module 09; also 11, 12, 15, 17, 37.)*
+- **feature visualization** — Making an image that a chosen neuron, channel or layer responds to strongly, by gradient ascent on the image, to see what that part of the network detects. *(Module 53; also 37, 47.)* Origin: Erhan et al., 2009; Olah, Mordvintsev & Schubert, 2017.
 - **FFT convolution** — Computing a long convolution in O(L log L) via the fast Fourier transform instead of O(L²). *(Module 36.)*
 - **filter** — The small weight array a convolution slides over the input; each learns to detect one pattern, producing one output channel. *(Module 12.)*
 - **fine-tuning** — Continuing to train a pretrained model on a smaller, task-specific dataset. *(Module 20; also 26, 32, 35, 38.)*
@@ -265,6 +269,7 @@
 - **gradient accumulation** — Summing gradients over several micro-batches before one optimizer step: a larger effective batch without more memory, and fewer all-reduces per token. *(Module 25.)*
 - **gradient clipping** — If the gradient's overall norm exceeds a threshold, scale it down to the threshold. Prevents one bad batch from wrecking the weights. *(Module 05; also 02, 07, 11, 16.)*
 - **gradient descent** — Repeatedly step the parameters a small amount against the gradient: θ ← θ − η·∇L. *(Module 05; also 09, 14.)* Origin: Cauchy, 1847.
+- **Gram matrix** — For a layer's feature maps, the average over positions of every channel times every other channel: which features occur together, with where they occur thrown away. Style transfer uses it as the 'style' of an image. *(Module 53.)* Origin: Gatys, Ecker & Bethge, 2015.
 - **greedy decoding** — Always picking the most probable next token. Deterministic and often repetitive. *(Module 18; also 20, 26, 27, 35.)*
 - **group-wise quantization** — Quantizing with one scale per row/channel or per small group of weights, so one outlier can't wreck the precision of everything else. *(Module 18.)*
 - **grouped-query attention** — Attention in which several query heads share each key/value head, shrinking the KV cache by the group factor with little quality loss. *(Module 17; also 18, 19.)* Origin: Ainslie et al., 2023.
@@ -316,6 +321,8 @@
 - **InfoNCE** — A contrastive loss: treat each matching pair in a batch as the right answer of a softmax classification against all the other items in the batch (the in-batch negatives). *(Module 33; also 38.)* Origin: van den Oord et al., 2018.
 - **information retrieval** — Finding the documents most relevant to a query from a large collection. *(Module 38.)*
 - **initialization** — Choosing a network's starting weights. Scale them so signals neither explode nor vanish layer to layer. *(Module 11; also 05, 07, 10, 16, 20.)*
+- **input pipeline** — The CPU-side code that turns stored examples into training batches (read, decode, augment, shuffle, batch) while the accelerator trains, so the GPU never waits for data. *(Module 11.)*
+- **instance normalization** — Normalising each image's each channel over its own pixels, rather than over the batch. In style networks it removes each photo's own contrast so the style can be applied evenly. *(Module 53.)* Origin: Ulyanov, Vedaldi & Lempitsky, 2016.
 - **instruction tuning** — Fine-tuning a base model on instruction–response examples so it follows requests; "-Instruct" models have had it. *(Module 20; also 21, 50.)* Origin: Wei et al., 2021; Ouyang et al., 2022.
 - **interpret mode** — Running a Pallas kernel as ordinary JAX on the CPU, for debugging before it touches the GPU. *(Module 23.)*
 - **intrinsic dimension** — The finding that fine-tuning can succeed within a very low-dimensional subspace of the weights, which is why LoRA works. *(Module 20.)* Origin: Aghajanyan et al., 2020.
@@ -454,6 +461,7 @@
 - **negative log-likelihood** — −log of the probability a model assigns to the observed data. Minimizing it is maximum-likelihood training and equals minimizing cross-entropy. *(Module 14; also 21.)*
 - **negative sampling** — Instead of a softmax over the whole vocabulary, train the model to tell real (word, context) pairs from a few random fake ones, using a sigmoid each. *(Module 30.)* Origin: Mikolov et al., 2013.
 - **neural probabilistic language model** — Bengio's 2003 model: embed the previous few tokens, concatenate, and predict the next with an MLP. It introduced learned word embeddings. *(Module 14.)* Origin: Bengio et al., 2003.
+- **neural style transfer** — Repainting a photo in the style of an artwork: find an image whose deep features match the photo and whose Gram matrices match the painting, by optimisation or with a network trained to do it in one pass. *(Module 53.)* Origin: Gatys, Ecker & Bethge, 2015; Johnson, Alahi & Fei-Fei, 2016.
 - **Newton–Schulz iteration** — A few matrix-multiply-only iterations that push a matrix's singular values toward 1, approximating its polar factor (the nearest orthogonal matrix). It is the core of Muon and runs well on GPUs. *(Module 05.)*
 - **Newton–Schulz iteration** — A matmul-only iteration that pushes a matrix's singular values toward 1 while keeping its singular vectors: an approximate orthogonalization. Muon runs five steps of a tuned quintic version. *(Module 42; also 05.)* Origin: Keller Jordan, 2024 (Muon's coefficients).
 - **next-token prediction** — The training task of language models: predict token t+1 from tokens up to t. Inputs and targets are the same sequence shifted by one. *(Module 14; also 04, 18, 32, 35, 37.)*
@@ -503,6 +511,7 @@
 - **perceptron** — Rosenblatt's 1958 trainable linear threshold unit and its learning rule: when it misclassifies, add (or subtract) the input to the weights. Converges whenever the classes are linearly separable. *(Module 29; also 00b, 10.)* Origin: Rosenblatt, 1958.
 - **perceptron convergence theorem** — If the data are linearly separable, the perceptron rule finds a separating line in a finite number of mistakes. *(Module 29.)* Origin: Novikoff, 1962.
 - **Perceptrons (Minsky & Papert)** — Minsky and Papert's 1969 book proving the limits of single-layer perceptrons (e.g. XOR), widely blamed for the first AI winter. *(Module 29; also 00b.)* Origin: Minsky & Papert, 1969.
+- **perceptual loss** — A loss measured in a pretrained network's feature space instead of pixel space, so two images count as close if the network sees them alike. *(Module 53; also 33.)* Origin: Johnson, Alahi & Fei-Fei, 2016.
 - **permutation equivariance** — Shuffling the inputs just shuffles the outputs the same way. Plain attention has it, so it can't tell word order without positional information. *(Module 15.)*
 - **perplexity** — exp of the average per-token cross-entropy (in nats): the effective number of choices the model is torn between at each step. Lower is better; only comparable across models with the same tokenizer. *(Module 04; also 14, 18, 21, 27.)*
 - **perplexity filtering** — Choosing training data by how predictable a reference model finds it: keep the text it scores well, drop the rest. Cheap, but it favors easy, repetitive text as well as clean text. *(Module 42.)*
@@ -523,7 +532,7 @@
 - **pre-tokenization** — Splitting text into chunks (words, numbers, spaces) with a regex before BPE, so merges never cross those boundaries. *(Module 13; also 27.)*
 - **preallocation** — By default JAX grabs 75% of GPU memory at startup so later allocations are fast. The course turns it off (`XLA_PYTHON_CLIENT_PREALLOCATE=false`) so several notebooks can share one card. *(Module 00.)*
 - **preference data** — Pairs of responses to the same prompt with a label saying which is better; the training data for reward models and DPO. *(Module 35.)*
-- **prefetch** — Start loading data you'll need next while the current work runs, so the wait hides behind it. Possible whenever the addresses are known in advance. *(Module 40.)*
+- **prefetch** — Start loading data you'll need next while the current work runs, so the wait hides behind it. Possible whenever the addresses are known in advance. *(Module 40; also 11.)*
 - **prefill** — The first phase of generation: run the whole prompt through the model at once, filling the KV cache. Compute-bound. *(Module 18; also 17, 19, 39, 41.)*
 - **prefix scan** — Computing all running results (running sums, running products) of a sequence; with an associative operator it parallelizes in O(log L) steps. *(Module 36.)* Origin: Blelloch, 1990.
 - **previous-token head** — An attention head that mostly attends to the immediately preceding token; the first half of an induction circuit. *(Module 37.)*
@@ -611,6 +620,7 @@
 
 - **S4** — Structured State Space sequence model: an LTI SSM with a special (HiPPO-initialized) state matrix, computed by FFT convolution, that handled very long sequences. *(Module 36.)* Origin: Gu, Goel, Ré, 2021.
 - **safetensors** — A simple, safe file format for model weights (a header plus raw tensors), standard on Hugging Face. *(Module 27.)*
+- **saliency map** — A heat map of which pixels most affect a model's output, read from the size of the output's gradient with respect to each pixel. *(Module 53; also 47.)* Origin: Simonyan, Vedaldi & Zisserman, 2013.
 - **sampling** — Generating text by drawing each next token from the model's predicted distribution, rather than always taking the most likely. *(Module 04; also 18, 21, 26, 33, 35.)*
 - **scaled dot-product attention** — Attention whose scores are divided by √d before softmax, because dot products of random d-dimensional vectors have variance d and would otherwise saturate the softmax. *(Module 15.)* Origin: Vaswani et al., 2017.
 - **scaling laws** — Empirical power laws relating a model's loss to its parameter count, data and compute. They let you predict how much bigger and better a model gets for a given budget. *(Module 00b; also 42.)* Origin: Kaplan et al., 2020; Hoffmann et al., 2022.
@@ -680,6 +690,7 @@
 - **temperature scaling** — Calibrating a trained classifier with one number: divide its logits by a temperature T fitted on held-out data (by likelihood). Predictions and accuracy stay the same; only the confidence changes. *(Module 52.)* Origin: Guo et al., 2017.
 - **temporal-difference learning** — Updating value estimates toward a target built from the next step's estimate, learning from incomplete episodes. TD-Gammon used it to play backgammon in 1992. *(Module 34.)* Origin: Sutton, 1988; Tesauro, 1992.
 - **tensor parallelism** — Splitting each weight matrix across devices (column- or row-wise) so each computes part of every layer, with collectives in between. *(Module 24.)* Origin: Shoeybi et al., 2019 (Megatron-LM).
+- **TensorBoard** — A web dashboard that reads log files written during training (scalars, histograms, images, embeddings) and draws every run in a folder side by side, including a 3-D projector for embeddings. *(Module 11; also 22, 30.)* Origin: Google, 2015.
 - **Terraform** — An infrastructure-as-code tool that creates cloud resources from configuration files; `apply` is the step that actually provisions and costs money. *(Module 25.)*
 - **TF-IDF** — Scoring a term in a document by how often it appears there (term frequency) times how rare it is across documents (inverse document frequency). *(Module 38.)* Origin: Spärck Jones, 1972.
 - **TFLOP/s** — Floating-point operations per second, in trillions: the speed unit for GPU arithmetic. A matrix multiply of (m,k)·(k,n) costs about 2·m·k·n FLOPs, so time × TFLOP/s tells you whether the card is busy. *(Module 00; also 06, 16, 18, 22, 25.)*
@@ -692,6 +703,7 @@
 - **top-k sampling** — Sample only from the k most probable tokens, renormalized. *(Module 18.)* Origin: Fan et al., 2018.
 - **top-p sampling** — Sample from the smallest set of tokens whose probabilities add up to p, so the candidate set adapts to how confident the model is. *(Module 18.)* Origin: Holtzman et al., 2019.
 - **total influence** — How much a node matters to the output through every path, direct and indirect: w Â (I − Â)⁻¹ for a row-normalised graph Â, summed as a finite series because the graph has no cycles. *(Module 48.)* Origin: Ameisen et al., 2025.
+- **total variation** — The summed squared difference between neighbouring pixels: a penalty that smooths away the pixel-level noise gradient-based image optimisation tends to produce. *(Module 53.)* Origin: Rudin, Osher & Fatemi, 1992.
 - **TPU** — Google's Tensor Processing Unit, a chip built for matrix multiplies. XLA and JAX grew up targeting it, which is why JAX's programming model is compiler-first. *(Module 00b; also 25.)*
 - **tracer** — The placeholder value JAX passes through your function while tracing. It knows its shape and dtype but not its numbers, which is why Python `if` on it fails. *(Module 06.)*
 - **tracing** — Running a Python function with abstract stand-in values (tracers) that record each array operation instead of computing it. The recording is what JAX transforms and compiles. *(Module 06; also 08.)* Origin: Frostig, Johnson, Leary, 2018.

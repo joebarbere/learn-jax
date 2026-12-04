@@ -5,6 +5,19 @@ import numpy as np
 from learnjax.rosetta.entry import Entry as E
 
 
+def _img_inputs(r: np.random.Generator) -> dict:
+    return {"img": r.random((5, 4, 3))}
+
+
+def _fgsm_inputs(r: np.random.Generator) -> dict:
+    return {"x": r.uniform(0.2, 0.8, 6), "W": r.normal(size=(6, 3)), "b": r.normal(size=3), "label": 1, "eps": 0.05}
+
+
+def _quad_inputs(r: np.random.Generator) -> dict:
+    q = r.normal(size=(4, 4))
+    return {"A": q @ q.T + np.eye(4), "b": r.normal(size=4)}
+
+
 def _hopfield_inputs(r: np.random.Generator) -> dict:
     patterns = np.where(r.normal(size=(2, 8)) > 0, 1.0, -1.0)
     probe = patterns[0].copy()
@@ -950,4 +963,251 @@ ENTRIES: list[E] = [
              "you get inf/NaN warnings (and NaN gradients in JAX)."),
              "NumPy and JAX take `argmax` of a bool array; `torch.argmax` raises on bool, so cast to int first."),
       module="38", also=("21",)),
+]
+
+ENTRIES += [
+    E("Gram matrix of features (style)", "Linear algebra",
+      "Multiply a layer's feature map by its own transpose: entry (c, d) is how strongly channels c and d fire "
+      "together, averaged over every position. Where things are is thrown away and what co-occurs is kept, which "
+      "is why it captures a painting's texture and not its layout.",
+      r"G_{cd} = \frac{1}{HW}\sum_{p=1}^{HW} F_{pc} F_{pd},\quad G = \tfrac{1}{HW} F^\top F",
+      r"$G^l_{ij} = \sum_k F^l_{ik} F^l_{jk}$ (Gatys et al. 2015, channels as rows, unnormalised; the style loss then "
+      r"divides by $4N_l^2M_l^2$)",
+      "features (H, W, C) -> (C, C)", "gram(img)", _img_inputs,
+      python="""
+        def gram(img):
+            H, W, C = len(img), len(img[0]), len(img[0][0])
+            pix = [img[i][j] for i in range(H) for j in range(W)]
+            return [[sum(p[c] * p[d] for p in pix) / (H * W) for d in range(C)] for c in range(C)]
+      """,
+      numpy="""
+        def gram(img):
+            F = img.reshape(-1, img.shape[-1])
+            return F.T @ F / F.shape[0]
+      """,
+      jax="""
+        def gram(img):
+            F = img.reshape(-1, img.shape[-1])
+            return F.T @ F / F.shape[0]
+      """,
+      einsum="hwc,hwd->cd  (then / (H·W))",
+      torch="""
+        def gram(img):
+            F = img.reshape(-1, img.shape[-1])
+            return F.T @ F / F.shape[0]
+      """,
+      notes=("PyTorch feature maps are (C, H, W): there F is (C, H·W) and the Gram matrix is F Fᵀ, not Fᵀ F.",
+             ("Normalisations differ between papers and code (by H·W, by C·H·W, or not at all); each one rescales "
+              "the style weight you need, so copy the weight together with the normalisation.")),
+      module="53"),
+    E("total variation (smoothness penalty)", "Calculus and autodiff",
+      "Add up how much each pixel differs from its neighbour below and to its right. Optimising an image through a "
+      "network tends to add high-frequency speckle; this term charges for it and the image stays smooth.",
+      r"\mathrm{TV}(x) = \operatorname{mean}_{i,j,c}(x_{i+1,j,c} - x_{i,j,c})^2 + "
+      r"\operatorname{mean}_{i,j,c}(x_{i,j+1,c} - x_{i,j,c})^2",
+      r"$\sum_{i,j} \big((x_{i,j+1} - x_{ij})^2 + (x_{i+1,j} - x_{ij})^2\big)^{\beta/2}$ (Mahendran & Vedaldi 2015; "
+      r"$\beta = 1$ is Rudin–Osher–Fatemi's original)",
+      "image (H, W, C) -> scalar", "tv(img)", _img_inputs,
+      python="""
+        def tv(img):
+            H, W, C = len(img), len(img[0]), len(img[0][0])
+            down = [(img[i + 1][j][c] - img[i][j][c]) ** 2 for i in range(H - 1) for j in range(W) for c in range(C)]
+            right = [(img[i][j + 1][c] - img[i][j][c]) ** 2 for i in range(H) for j in range(W - 1) for c in range(C)]
+            return sum(down) / len(down) + sum(right) / len(right)
+      """,
+      numpy="""
+        def tv(img):
+            return np.mean(np.diff(img, axis=0) ** 2) + np.mean(np.diff(img, axis=1) ** 2)
+      """,
+      jax="""
+        def tv(img):
+            return jnp.mean(jnp.diff(img, axis=0) ** 2) + jnp.mean(jnp.diff(img, axis=1) ** 2)
+      """,
+      torch="""
+        def tv(img):
+            return torch.diff(img, dim=0).pow(2).mean() + torch.diff(img, dim=1).pow(2).mean()
+      """,
+      notes=(("Squared differences (this course, Johnson et al.'s code) smooth gently; absolute differences, the "
+             "original total variation, keep sharp edges and flatten everything else."),
+             "With a batch axis first, the differences are along axes 1 and 2, not 0 and 1."),
+      module="53"),
+    E("instance normalization", "Neural network layers",
+      "Normalise each channel of one image over that image's own pixels: subtract its mean, divide by its standard "
+      "deviation. Unlike batch norm nothing is shared between images, so a photo's own contrast is removed before a "
+      "style network repaints it.",
+      r"\hat x_{hwc} = \frac{x_{hwc} - \mu_c}{\sqrt{\sigma_c^2 + \epsilon}},\quad \mu_c = \operatorname{mean}_{h,w} "
+      r"x_{hwc},\ \sigma^2_c = \operatorname{var}_{h,w} x_{hwc}",
+      r"$y_{tijk} = \frac{x_{tijk} - \mu_{ti}}{\sqrt{\sigma^2_{ti} + \epsilon}}$ (Ulyanov et al. 2016: $t$ image, "
+      r"$i$ channel, $j, k$ position)",
+      "one image (H, W, C) -> (H, W, C)", "inorm(img)", _img_inputs,
+      python="""
+        def inorm(img, eps=1e-5):
+            H, W, C = len(img), len(img[0]), len(img[0][0])
+            out = [[[0.0] * C for _ in range(W)] for _ in range(H)]
+            for c in range(C):
+                vals = [img[i][j][c] for i in range(H) for j in range(W)]
+                mu = sum(vals) / len(vals)
+                var = sum((v - mu) ** 2 for v in vals) / len(vals)
+                for i in range(H):
+                    for j in range(W):
+                        out[i][j][c] = (img[i][j][c] - mu) / math.sqrt(var + eps)
+            return out
+      """,
+      numpy="""
+        def inorm(img, eps=1e-5):
+            mu, var = img.mean((0, 1)), img.var((0, 1))
+            return (img - mu) / np.sqrt(var + eps)
+      """,
+      jax="""
+        def inorm(img, eps=1e-5):
+            mu, var = img.mean((0, 1)), img.var((0, 1))
+            return (img - mu) / jnp.sqrt(var + eps)
+      """,
+      torch="""
+        def inorm(img, eps=1e-5):
+            x = img.permute(2, 0, 1)[None]                      # (1, C, H, W): PyTorch's layout
+            return torch.nn.functional.instance_norm(x, eps=eps)[0].permute(1, 2, 0)
+      """,
+      notes=(("Batch norm averages over the batch *and* the pixels; layer norm over the channels (and pixels); "
+             "instance norm over the pixels only; group norm over the pixels and a group of channels."),
+             ("The variance is the population variance (divide by H·W), as in `np.var`; `torch.var` defaults to "
+             "H·W − 1.")),
+      module="53", also=("11",)),
+    E("adversarial example: fast gradient sign method", "Calculus and autodiff",
+      "Take the gradient of the loss with respect to the input instead of the weights, and move every input value a "
+      "fixed small step ε in the direction that raises the loss. Here the model is a linear classifier, so the "
+      "gradient has a closed form: Wᵀ(p − onehot).",
+      r"x' = \operatorname{clip}_{[0,1]}\!\big(x + \epsilon\,\operatorname{sign}(\nabla_x\, "
+      r"\ell(f(x), y))\big),\quad \ell = -\log\operatorname{softmax}(f(x))_y",
+      r"$\tilde x = x + \epsilon\,\operatorname{sign}(\nabla_x J(\theta, x, y))$ (Goodfellow et al. 2014)",
+      "x (D,), W (D, K), b (K,), label, eps -> x' (D,)", "fgsm(x, W, b, label, eps)", _fgsm_inputs,
+      python="""
+        def fgsm(x, W, b, label, eps):
+            D, K = len(W), len(b)
+            z = [sum(x[i] * W[i][k] for i in range(D)) + b[k] for k in range(K)]
+            m = max(z)
+            e = [math.exp(v - m) for v in z]
+            p = [v / sum(e) for v in e]
+            g = [sum(W[i][k] * (p[k] - (k == label)) for k in range(K)) for i in range(D)]   # dℓ/dx
+            sign = lambda v: (v > 0) - (v < 0)
+            return [min(1.0, max(0.0, x[i] + eps * sign(g[i]))) for i in range(D)]
+      """,
+      numpy="""
+        def fgsm(x, W, b, label, eps):
+            z = x @ W + b
+            p = np.exp(z - z.max())
+            p /= p.sum()
+            g = W @ (p - np.eye(len(b))[label])                  # dℓ/dx for a linear model
+            return np.clip(x + eps * np.sign(g), 0, 1)
+      """,
+      jax="""
+        def fgsm(x, W, b, label, eps):
+            loss = lambda x: -jax.nn.log_softmax(x @ W + b)[label]
+            return jnp.clip(x + eps * jnp.sign(jax.grad(loss)(x)), 0, 1)
+      """,
+      torch="""
+        def fgsm(x, W, b, label, eps):
+            x = x.clone().requires_grad_(True)
+            loss = torch.nn.functional.cross_entropy((x @ W + b)[None], torch.tensor([label]))
+            loss.backward()
+            return (x + eps * x.grad.sign()).clamp(0, 1).detach()
+      """,
+      notes=(("`jax.grad` differentiates with respect to the first argument; to get the gradient for the *image* "
+             "rather than the weights, make the image the argument (or use `argnums`)."),
+             ("In PyTorch the input needs `requires_grad_(True)`, and the model's weights should be frozen "
+             "(`requires_grad_(False)`) or their `.grad` fills up for nothing.")),
+      module="53"),
+    E("L-BFGS (quasi-Newton optimisation)", "Optimization",
+      "Gradient descent with a better direction: keep the last few steps s and the gradient changes y they caused, "
+      "and use them to estimate the curvature, so long narrow valleys are crossed in a few steps. A line search picks "
+      "the step size. Here it minimises a quadratic, whose exact minimum is A⁻¹b.",
+      r"d_k = -H_k \nabla f(x_k),\quad x_{k+1} = x_k + \alpha_k d_k,\quad H_k \approx (\nabla^2 f)^{-1} "
+      r"\text{ from } (s_i, y_i) = (x_{i+1} - x_i,\ \nabla f_{i+1} - \nabla f_i)",
+      r"Nocedal & Wright, Algorithm 7.4 (the two-loop recursion); Gatys et al. optimised the image with L-BFGS",
+      "A (n, n) positive definite, b (n,) -> argmin ½xᵀAx − bᵀx (n,)", "lbfgs(A, b)", _quad_inputs,
+      python="""
+        def lbfgs(A, b, steps=20, m=5):
+            n = len(b)
+            dot = lambda u, v: sum(p * q for p, q in zip(u, v))
+            Av = lambda v: [dot(row, v) for row in A]
+            grad = lambda x: [a - c for a, c in zip(Av(x), b)]
+            x, g, hist = [0.0] * n, [-c for c in b], []
+            for _ in range(steps):
+                if dot(g, g) < 1e-24:
+                    break
+                q, alphas = list(g), []
+                for s, y in reversed(hist):                     # two-loop recursion, first loop
+                    a = dot(s, q) / dot(y, s)
+                    alphas.append(a)
+                    q = [qi - a * yi for qi, yi in zip(q, y)]
+                if hist:
+                    s, y = hist[-1]
+                    q = [qi * dot(s, y) / dot(y, y) for qi in q]
+                for (s, y), a in zip(hist, reversed(alphas)):    # second loop
+                    beta = dot(y, q) / dot(y, s)
+                    q = [qi + (a - beta) * si for qi, si in zip(q, s)]
+                d = [-qi for qi in q]
+                t = -dot(g, d) / dot(d, Av(d))                  # exact line search on a quadratic
+                x_new = [xi + t * di for xi, di in zip(x, d)]
+                g_new = grad(x_new)
+                hist = (hist + [([a - c for a, c in zip(x_new, x)], [a - c for a, c in zip(g_new, g)])])[-m:]
+                x, g = x_new, g_new
+            return x
+      """,
+      numpy="""
+        def lbfgs(A, b, steps=20, m=5):
+            x, g, hist = np.zeros_like(b), -b, []
+            for _ in range(steps):
+                if g @ g < 1e-24:
+                    break
+                q, alphas = g.copy(), []
+                for s, y in reversed(hist):
+                    a = s @ q / (y @ s)
+                    alphas.append(a)
+                    q -= a * y
+                if hist:
+                    s, y = hist[-1]
+                    q *= s @ y / (y @ y)
+                for (s, y), a in zip(hist, reversed(alphas)):
+                    q += (a - y @ q / (y @ s)) * s
+                d = -q
+                x_new = x + (-(g @ d) / (d @ A @ d)) * d
+                g_new = A @ x_new - b
+                hist = (hist + [(x_new - x, g_new - g)])[-m:]
+                x, g = x_new, g_new
+            return x
+      """,
+      jax="""
+        def lbfgs(A, b, steps=20, m=5):
+            f = lambda x: 0.5 * x @ A @ x - b @ x
+            opt = optax.lbfgs(memory_size=m)                     # zoom line search by default
+            vg = optax.value_and_grad_from_state(f)              # reuses the line search's last evaluation
+            x = jnp.zeros_like(b)
+            state = opt.init(x)
+            for _ in range(steps):
+                v, g = vg(x, state=state)
+                u, state = opt.update(g, state, x, value=v, grad=g, value_fn=f)
+                x = optax.apply_updates(x, u)
+            return x
+      """,
+      torch="""
+        def lbfgs(A, b, steps=20, m=5):
+            x = torch.zeros_like(b, requires_grad=True)
+            opt = torch.optim.LBFGS([x], lr=1, max_iter=steps, history_size=m, line_search_fn="strong_wolfe",
+                                    tolerance_grad=1e-12, tolerance_change=1e-15)
+            def closure():
+                opt.zero_grad()
+                loss = 0.5 * x @ A @ x - b @ x
+                loss.backward()
+                return loss
+            opt.step(closure)                                    # one call runs up to max_iter iterations
+            return x.detach()
+      """,
+      notes=(("On a quadratic with an exact line search, L-BFGS finds the minimum of an n-dimensional problem in at "
+             "most n steps, like conjugate gradients; on a network's loss it needs a line search and some luck."),
+             ("optax's `lbfgs` needs the loss function itself (`value_fn`) for its line search; "
+              "`value_and_grad_from_state` reuses the value and gradient the line search already computed."),
+             ("`torch.optim.LBFGS` runs a whole inner loop per `step(closure)` call (`max_iter`), and does no line "
+              "search unless you pass `line_search_fn=\"strong_wolfe\"`.")),
+      module="53", apis=("optax.lbfgs", "optax.value_and_grad_from_state"), tol=1e-3),
 ]

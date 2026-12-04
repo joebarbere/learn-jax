@@ -2416,7 +2416,7 @@ TERMS: list[Term] = [
     Term("prefetch", ("prefetching", "prefetched"),
          "Start loading data you'll need next while the current work runs, so the wait hides behind it. "
          "Possible whenever the addresses are known in advance.",
-         "40", (), ""),
+         "40", ("11",), ""),
     Term("sparsity", ("sparse model", "sparse parameters"),
          "Having many parameters but using only a few for each input: an MoE's unpicked experts, an Engram "
          "table's unread rows. Capacity grows without per-token compute growing.",
@@ -2537,6 +2537,55 @@ TERMS: list[Term] = [
          "In instruction fine-tuning, counting the loss only on the response tokens, so the model learns to "
          "answer instructions rather than to write them.",
          "50", ("35",), "Taori et al., 2023 (Alpaca)"),
+    Term("adversarial example", ("adversarial examples", "adversarial image", "adversarial perturbation"),
+         "An input changed slightly, often invisibly, so that a model gets it wrong. Found by following the "
+         "gradient of the model's loss with respect to the input rather than the weights.",
+         "53", (), "Szegedy et al., 2013"),
+    Term("fast gradient sign method", ("FGSM",),
+         "The one-step adversarial example: move every pixel by a fixed small amount ε in the direction that "
+         "increases the loss, the sign of its gradient.",
+         "53", (), "Goodfellow, Shlens & Szegedy, 2014"),
+    Term("saliency map", ("saliency maps", "saliency"),
+         "A heat map of which pixels most affect a model's output, read from the size of the output's "
+         "gradient with respect to each pixel.",
+         "53", ("47",), "Simonyan, Vedaldi & Zisserman, 2013"),
+    Term("feature visualization", ("feature visualisation", "activation maximization", "activation maximisation"),
+         "Making an image that a chosen neuron, channel or layer responds to strongly, by gradient ascent on "
+         "the image, to see what that part of the network detects.",
+         "53", ("37", "47"), "Erhan et al., 2009; Olah, Mordvintsev & Schubert, 2017"),
+    Term("DeepDream", ("deep dream", "Inceptionism"),
+         "Feature visualization started from a photo: repeatedly change the image to make a layer's "
+         "activations larger, so whatever the layer half-sees (eyes, dogs, arches) is drawn in.",
+         "53", (), "Mordvintsev, Olah & Tyka, 2015"),
+    Term("Gram matrix", ("Gram matrices",),
+         "For a layer's feature maps, the average over positions of every channel times every other channel: "
+         "which features occur together, with where they occur thrown away. Style transfer uses it as the "
+         "'style' of an image.",
+         "53", (), "Gatys, Ecker & Bethge, 2015"),
+    Term("neural style transfer", ("style transfer",),
+         "Repainting a photo in the style of an artwork: find an image whose deep features match the photo and "
+         "whose Gram matrices match the painting, by optimisation or with a network trained to do it in one pass.",
+         "53", (), "Gatys, Ecker & Bethge, 2015; Johnson, Alahi & Fei-Fei, 2016"),
+    Term("perceptual loss", ("perceptual losses", "feature reconstruction loss"),
+         "A loss measured in a pretrained network's feature space instead of pixel space, so two images count as "
+         "close if the network sees them alike.",
+         "53", ("33",), "Johnson, Alahi & Fei-Fei, 2016"),
+    Term("total variation", ("total variation loss", "TV loss"),
+         "The summed squared difference between neighbouring pixels: a penalty that smooths away the "
+         "pixel-level noise gradient-based image optimisation tends to produce.",
+         "53", (), "Rudin, Osher & Fatemi, 1992"),
+    Term("instance normalization", ("instance norm", "InstanceNorm"),
+         "Normalising each image's each channel over its own pixels, rather than over the batch. In style "
+         "networks it removes each photo's own contrast so the style can be applied evenly.",
+         "53", (), "Ulyanov, Vedaldi & Lempitsky, 2016"),
+    Term("input pipeline", ("data pipeline", "data loader", "input pipelines"),
+         "The CPU-side code that turns stored examples into training batches (read, decode, augment, shuffle, "
+         "batch) while the accelerator trains, so the GPU never waits for data.",
+         "11", (), ""),
+    Term("TensorBoard", ("event file", "event files", "embedding projector"),
+         "A web dashboard that reads log files written during training (scalars, histograms, images, embeddings) "
+         "and draws every run in a folder side by side, including a 3-D projector for embeddings.",
+         "11", ("22", "30"), "Google, 2015"),
 ]
 
 

@@ -7,9 +7,12 @@ absl-py==2.5.1 \
     --hash=sha256:286e71c82c1a38e75bbcf185f9b37d0305ad7786535107cb49bf4df9ff2e1f95 \
     --hash=sha256:721200f2f0e9960f2ca9dc3a2a706b201f5f75d812c158f059cbbe29eeafbdb8
     # via
+    #   array-record
     #   chex
+    #   grain
     #   optax
     #   orbax-checkpoint
+    #   tensorboard
 aiofiles==25.1.0 \
     --hash=sha256:a8d728f0a29de45dc521f18f07297428d56992a742f0cd2701ba86e44d23d5b2 \
     --hash=sha256:abe311e527c862958650f9438e859c1fa7568a141b22abcd015e120e86a85695
@@ -208,6 +211,20 @@ anyio==4.16.0 \
     #   openai
     #   sse-starlette
     #   starlette
+array-record==0.9.0 \
+    --hash=sha256:0f8657466d5f2ebfdbb92af214222cd7d2bae3b7871807512c75f220c99ffb0d \
+    --hash=sha256:2a3987551cdfc57edc0a46a5e0e500f9e118af3c478f4221a20c5a0093350fac \
+    --hash=sha256:3422c6f7e880bbd1f7235d6fa3995e1f9fb81f59eb1cdc0e265014324b9666dd \
+    --hash=sha256:3b940945e37bbf42165efab3235f0a9f83bb2e628a651d3d02bcc2af70b9534d \
+    --hash=sha256:8f00ac408aa5b5aef976cf74a1ca7421f2cdc85e3bc1ac724f15c49332a6c612 \
+    --hash=sha256:a5e1f1dca2c31488e69cb0b8bfe3054759a9550884ecd21e393aec97e0a9c405 \
+    --hash=sha256:c1e3a46ee17730fdec65e1f8131db5027e5134902b27def20e2caa528c8512c9 \
+    --hash=sha256:d18c3913b1b5624206536d56e1a4694ab8ebc05787fad59641606e599adacd28 \
+    --hash=sha256:d40c447a8d9d45f499b9f26e130fa269947a467709ef996420c699d6e427c051 \
+    --hash=sha256:d6bcb31332685ef9635f5e80ba814d1fcd9696d3ab41836d8b99493366cf2ac2 \
+    --hash=sha256:dce14741db9b9fd6353cd2f318924eb70cf1366c1ed2f8185bdccc037ac7c754 \
+    --hash=sha256:e84a563b7f4a9305faeae5c9d24ee07fc8510536aa6b59dbd616627aef3193cf
+    # via grain
 attrs==26.1.0 \
     --hash=sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309 \
     --hash=sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32
@@ -514,7 +531,9 @@ click==8.5.1 \
 cloudpickle==3.1.3 \
     --hash=sha256:1654f4f18e416447210a63c5c25a135d65a292156aa5fa519dfa4baf7726dddb \
     --hash=sha256:cbe9fde14429a5db009ea05ce94e5182cf998c97b96918d50c10f73f9c2f4f33
-    # via gymnasium
+    # via
+    #   grain
+    #   gymnasium
 contourpy==1.4.0 \
     --hash=sha256:018227e134b73090b06f911e773a526c77c9af426be29065500ce096a5accd4c \
     --hash=sha256:072a702e2e178f4fcf96f04775d0c059e4c917925abf0d3208ebb6865df3c23d \
@@ -679,7 +698,10 @@ docutils==0.23 \
 etils==1.15.0 \
     --hash=sha256:7a7e242b299813f454d3c2910b8428fd5758ef3c6df58af4808fd0a511f0a032 \
     --hash=sha256:b9e7f3d7ab980c564245cd54e2b928e6abcb0521d6042ad3fdb13eea725309f0
-    # via orbax-checkpoint
+    # via
+    #   array-record
+    #   grain
+    #   orbax-checkpoint
 farama-notifications==0.0.6 \
     --hash=sha256:b19acac4bb41d76e59e03394b5dd165f4761c86fa327f56307a35cbee3b60158 \
     --hash=sha256:f84839188efa1ce5bb361c2a84881b2dc2c0d0d7fb661ff00421820170930935
@@ -994,6 +1016,24 @@ googleapis-common-protos==1.76.0 \
     #   google-api-core
     #   grpc-google-iam-v1
     #   grpcio-status
+grain==0.2.19 \
+    --hash=sha256:13c9efc019b72c524190913e1e555670268542f30213035d5744d042e782ed8d \
+    --hash=sha256:2a67e1c41949feb669461e8de51c84d820b61259bd4aac21691227125ec9705e \
+    --hash=sha256:3cacb666b5dfaea24b7be7ba74e0dee1e34651029a0f4b3890233a3f405855a0 \
+    --hash=sha256:6d9956516ecb12a7c576ba8bd30f57572d9acf7cfcad3609a7dc4edc858f5c06 \
+    --hash=sha256:6db658e4e509fbfc4f4bbd3c671d14abfe7bf51a146dd64ac85798831dfca23a \
+    --hash=sha256:6fef969763f2ce8e90a5c39d83ec26ee365ec99eb2bb0a1c17fea725d45467e3 \
+    --hash=sha256:7007978b35f30c85105bd210489e0fe0b87fcd6e73c782afd20dac944526d0ee \
+    --hash=sha256:7beb231f20b462491cd27e09b8cd909a7ac4669b04cdec454137cfc14945b7f8 \
+    --hash=sha256:8acbaa2bf481e08b17d1f500a7f820c4f58d22105c395ff3d2887d202eaa6261 \
+    --hash=sha256:9395180b16a5d3653c628c6186b4a3e39d94d7e7bba6b62210afc3211447c21d \
+    --hash=sha256:b3a17f4c0484c487316ccec867cba4b0870d15bfd7bd2de8c1cd4f03afd8b570 \
+    --hash=sha256:c9949d6c17f91aa03ce2dca199351380d2ec0ca199a09cab31dd26d4e67ba377 \
+    --hash=sha256:d268d3b943b368cd9c7c29bb9f168d78d61b4d18450c9f53374d6ad2a02bd505 \
+    --hash=sha256:dba1ea22d143275b26da24e26f34f2fec908956dba0ed2fbc40345aa8cdf0e8c \
+    --hash=sha256:f5bc250f4e7a0f84a575c4977cfb7b38da4e837ed346939cb4a86f4cab12d2ea \
+    --hash=sha256:febb51a2a0401e832c74d2765c2ae541893e61df809d13f92af77314deae7074
+    # via -r requirements.txt
 grpc-google-iam-v1==0.14.6 \
     --hash=sha256:042705a3ce306f289b9c6eafc3453b23f953bab955adcac3c36545758ccd681a \
     --hash=sha256:fc0a683ace0a149184fcd08d667dd64d51ae65e5698e86f7136aa6002a8b5373
@@ -1066,6 +1106,7 @@ grpcio==1.85.3 \
     #   googleapis-common-protos
     #   grpc-google-iam-v1
     #   grpcio-status
+    #   tensorboard
 grpcio-status==1.85.3 \
     --hash=sha256:136632e7ac60a133e5299cd970426690200b3dbda370eca407e259b28de0f4a2 \
     --hash=sha256:8b839a050917958ba7d21c2319a8797fe2b494a8e5d9109452dd68214d3e46b6
@@ -1640,13 +1681,16 @@ markdown==3.11.3 \
     # via
     #   marimo
     #   pymdown-extensions
+    #   tensorboard
 markdown-it-py==4.3.0 \
     --hash=sha256:7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa \
     --hash=sha256:91a58fa5b72c71a40cf7177250fd767480d7a2bb3ac426ccfb76fb90305fdaaa
     # via rich
 markupsafe==3.0.3 \
     --hash=sha256:d6dd0be5b5b189d31db7cda48b91d7e0a9795f31430b7f271219ab30f1d3ac9d
-    # via jinja2
+    # via
+    #   jinja2
+    #   werkzeug
 matplotlib==3.11.2 \
     --hash=sha256:01dc8eaaab5a9fce9ff615eca82345728f289e4715b186ee10c6d85272fc26bb \
     --hash=sha256:02329432ae5c6af87cf208ee575b701d698bdf0b1a3bb28cc6d53c36e967e575 \
@@ -2136,6 +2180,7 @@ numpy==2.5.3 \
     #   contourpy
     #   datasets
     #   flax
+    #   grain
     #   gymnasium
     #   jax
     #   jaxlib
@@ -2147,6 +2192,8 @@ numpy==2.5.3 \
     #   pandas
     #   scipy
     #   seaborn
+    #   tensorboard
+    #   tensorboardx
     #   tensorstore
     #   treescope
 oauthlib==4.0.1 \
@@ -2306,6 +2353,8 @@ packaging==26.3 \
     #   marimo
     #   matplotlib
     #   pytest
+    #   tensorboard
+    #   tensorboardx
 pandas==3.1.1 \
     --hash=sha256:01bd1d4c5fc999324382d55499cef0f9cc7c1b09d91ae6dabe82f0237e43b3a0 \
     --hash=sha256:028490c8ac2e03e18c9b08b7f3612e149b03570209bcf741d23833a7a5377ab2 \
@@ -2379,7 +2428,9 @@ pgx==2.6.0 \
     # via -r requirements.txt
 pillow==12.3.0 \
     --hash=sha256:78cb2c6865a35ab8ff8b75fd122f6033b92a62c82801110e48ddd6c936a45d91
-    # via matplotlib
+    # via
+    #   matplotlib
+    #   tensorboard
 platformdirs==4.14.7 \
     --hash=sha256:391513b74707c42335fff3ea17eaac657a7ee9ffcadd809634d34ea594d0122c \
     --hash=sha256:5472257c1cf97a14658af52997011c7e59e4aebf3a24950b973c11b579e1b074
@@ -2388,6 +2439,10 @@ pluggy==1.7.0 \
     --hash=sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec \
     --hash=sha256:d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8
     # via pytest
+portpicker==1.6.0 \
+    --hash=sha256:b2787a41404cf7edbe29b07b9e0ed863b09f2665dcc01c1eb0c2261c1e7d0755 \
+    --hash=sha256:bd507fd6f96f65ee02781f2e674e9dc6c99bbfa6e3c39992e3916204c9d431fa
+    # via grain
 prometheus-client==0.26.0 \
     --hash=sha256:04a91bcf94e2cf74a44a1a874d651a2e853ed354b6e822f3b7487751465d5c2b \
     --hash=sha256:fa93d06737aa02bacd05794768508bb97d2fbee28cb3bca04eaae92f0ca953d6
@@ -2553,10 +2608,13 @@ protobuf==7.36.2 \
     #   google-api-core
     #   google-cloud-storage-control
     #   googleapis-common-protos
+    #   grain
     #   grpc-google-iam-v1
     #   grpcio-status
     #   orbax-checkpoint
     #   proto-plus
+    #   tensorboard
+    #   tensorboardx
 psutil==7.2.2 \
     --hash=sha256:0746f5f8d406af344fd547f1c8daa5f5c33dbc293bb8d6a16d80b4bb88f59372 \
     --hash=sha256:076a2d2f923fd4821644f5ba89f059523da90dc9014e85f8e45a5774ca5bc6f9 \
@@ -2582,6 +2640,7 @@ psutil==7.2.2 \
     # via
     #   marimo
     #   orbax-checkpoint
+    #   portpicker
 pyarrow==26.0.1 \
     --hash=sha256:0044cb9303c3ae082cc52a2493312109c955bcfa84e87be768736f7d6d8f6257 \
     --hash=sha256:0187cbe6558cb158e148dd7b779f59cab6104163d148d808d04f293dc897b7ec \
@@ -3409,6 +3468,10 @@ seaborn==0.13.2 \
     --hash=sha256:636f8336facf092165e27924f223d3c62ca560b1f2bb5dff7ab7fad265361987 \
     --hash=sha256:93e60a40988f4d65e9f4885df477e2fdaff6b73a9ded434c1ab356dd57eefff7
     # via gymnax
+setuptools==84.2.1 \
+    --hash=sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc \
+    --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
+    # via tensorboard
 simplejson==4.3.0 \
     --hash=sha256:00f181dab72b9b9310b11ae988a98242dc1c4cb0eea69b2fe10d41b7601caf65 \
     --hash=sha256:06306ed92b3860802ad9dd7fe88f122a7360b01e3936b8a355d6d689bb2bb774 \
@@ -3578,6 +3641,18 @@ tenacity==9.2.1 \
     --hash=sha256:9e56f17539296baab7beabb08b92f6ee3d7be92d8be72d763360677c2ad6580e \
     --hash=sha256:a606b5c808d0cded4a359d5b9932d867ff2a6a6b64d37350260fd01bbdf83839
     # via langchain-core
+tensorboard==2.22.0 \
+    --hash=sha256:ae3fd7746625789a96376b9b64118d2746f5fefe608d09b87f1f0df9a0886f34
+    # via -r requirements.txt
+tensorboard-data-server==0.7.2 \
+    --hash=sha256:7e0610d205889588983836ec05dc098e80f97b7e7bbff7e994ebb78f578d0ddb \
+    --hash=sha256:9fe5d24221b29625dbc7328b0436ca7fc1c23de4acf4d272f1180856e32f9f60 \
+    --hash=sha256:ef687163c24185ae9754ed5650eb5bc4d84ff257aabdc33f0cc6f74d8ba54530
+    # via tensorboard
+tensorboardx==2.6.5 \
+    --hash=sha256:c10b891d00af306537cb8b58a039b2ba41571f0da06f433a41c4ca8d6abe1373 \
+    --hash=sha256:ca176db3997ee8c07d2eb77381225956a3fd1c10c91beafab1f17069adc47017
+    # via -r requirements.txt
 tensorstore==0.1.86 \
     --hash=sha256:0427ff42e1273909927abe54424dabd93f2178029cc2335be57513aa5a9477b4 \
     --hash=sha256:0efa3d18a04219a2d37631614e9dca3df32fb59232e2b7949b8e014b8ef4215f \
@@ -4060,6 +4135,10 @@ websockets==17.4 \
     #   langgraph-sdk
     #   langsmith
     #   marimo
+werkzeug==3.1.9 \
+    --hash=sha256:55ca7c70a75689be937aa27f8ff4b018f06ff4838fc73045560bf0f5a1291060 \
+    --hash=sha256:6392e50c78460ba618e5b21f08a71f59c99ce99cdc6cf6e3dd7e6ccca8754fab
+    # via tensorboard
 xxhash==4.1.0 \
     --hash=sha256:007b639130c0c9c6b3b7b8e1862470f14a30645d4436f96bf8c666958001ceb8 \
     --hash=sha256:00e2042a0899f2fa573881b022448c9ef73992fc94400099f920f48d9fb63414 \

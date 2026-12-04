@@ -234,9 +234,11 @@ ENTRIES: list[E] = [
              ("After the schedule ends, optax holds the end value; PyTorch's `CosineAnnealingLR` is periodic and "
              "climbs back up (here 0.05 → 0.097 at step 11) unless you stop calling `sched.step()`, as the "
              "PyTorch tab does."),
-             "Some papers count warmup as 1 to $T_w$ instead of 0 to $T_w - 1$; check which step gets the peak."),
-      apis=("optax.warmup_cosine_decay_schedule", "optax.linear_schedule"),
-      module="05", also=("11", "16", "34")),
+             "Some papers count warmup as 1 to $T_w$ instead of 0 to $T_w - 1$; check which step gets the peak.",
+             ("Without warmup, `optax.cosine_decay_schedule(peak, decay_steps, alpha)` is the cosine part alone, "
+              "ending at `alpha · peak`.")),
+      apis=("optax.warmup_cosine_decay_schedule", "optax.linear_schedule", "optax.cosine_decay_schedule"),
+      module="05", also=("11", "16", "34", "53")),
     E("Muon: orthogonalized update (Newton–Schulz)", "Optimization",
       "Keep the gradient matrix's directions but give every direction an equal-sized step: replace "
       "$G = USV^\\top$ by roughly $UV^\\top$, computed with five rounds of matrix multiplies instead of an SVD.",

@@ -73,6 +73,7 @@ MODULES = [
     (50, "50-uncensored-models", "Uncensored models: removing refusals from the data and from the weights (2023–2024)",
      12),
     (52, "52-jepa", "Predicting in embedding space: JEPA, and models that decide (2022–2026)", 12),
+    (53, "53-style-transfer", "Changing the picture, not the network: saliency, adversarial examples, DeepDream and style transfer (2013–2016)", 10),
 ]
 
 

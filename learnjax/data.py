@@ -260,3 +260,40 @@ def nlrx(split: str = "turk") -> dict[str, list[dict]]:
         path = _download(NLRX_URL + name, CACHE / "nlrx" / name)
         out[part] = [json.loads(line)["messages"] for line in path.read_text(encoding="utf-8").splitlines() if line]
     return out
+
+
+# Three public-domain paintings from Wikimedia Commons (module 53's styles): (file, SHA-1 of the original upload)
+COMMONS_URL = "https://upload.wikimedia.org/wikipedia/commons/"
+PAINTINGS = {
+    "starry_night": ("6/66/VanGogh-starry_night_ballance1.jpg", "fba7f4540f028088af3698a20242018635484a8e",
+                     "Vincent van Gogh, The Starry Night, 1889"),
+    "great_wave": ("a/a5/Tsunami_by_hokusai_19th_century.jpg", "e476be87b15afe8b9ae0060a4886305528f2eba5",
+                   "Katsushika Hokusai, The Great Wave off Kanagawa, c. 1831"),
+    "composition_vii": ("b/b4/Vassily_Kandinsky%2C_1913_-_Composition_7.jpg", "409dc62ef81da6ef45d9a38991b91468613f9e7b",
+                        "Wassily Kandinsky, Composition VII, 1913"),
+}
+IMAGENET_CLASSES_URL = ("https://raw.githubusercontent.com/pytorch/hub/a6fc887fbbbda0dd37c440bf8a145f1da6707d6b/"
+                        "imagenet_classes.txt")
+
+
+def paintings() -> dict[str, dict]:
+    """The three style paintings of module 53, public domain, downloaded from Wikimedia Commons and checked by SHA-1.
+
+    Returns {name: {"path": Path to the JPEG, "credit": "Artist, Title, year"}} for starry_night, great_wave and
+    composition_vii. Open them with PIL (they are 1,000–3,900 pixels wide; resize before use).
+    """
+    import hashlib
+
+    out = {}
+    for name, (file, sha1, credit) in PAINTINGS.items():
+        path = _download(COMMONS_URL + file, CACHE / "paintings" / f"{name}.jpg")
+        if hashlib.sha1(path.read_bytes()).hexdigest() != sha1:
+            path.unlink()
+            raise RuntimeError(f"{name}: the download does not match its SHA-1; deleted, try again")
+        out[name] = {"path": path, "credit": credit}
+    return out
+
+
+def imagenet_classes() -> list[str]:
+    """The 1,000 ImageNet-1k class names, in the order of a classifier's outputs (index 0 = 'tench')."""
+    return _download(IMAGENET_CLASSES_URL, CACHE / "imagenet_classes.txt").read_text(encoding="utf-8").splitlines()
