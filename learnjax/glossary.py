@@ -653,6 +653,11 @@ TERMS: list[Term] = [
     Term("expectation", ("expected value",),
          "The probability-weighted average of a random variable: its long-run mean.",
          "04", (), ""),
+    Term("expected calibration error", ("ECE", "reliability diagram", "reliability diagrams"),
+         "How far a classifier's confidence is from how often it is right: bin predictions by confidence, compare "
+         "each bin's accuracy with its average confidence, and average the gaps weighted by bin size. 0 means "
+         "\"90% sure\" is right 90% of the time.",
+         "52", (), "Naeini et al., 2015; Guo et al., 2017"),
     Term("experience replay", ("replay buffer",),
          "Storing past transitions and training on random samples of them, which breaks correlations "
          "between consecutive steps and reuses data.",
@@ -1009,6 +1014,11 @@ TERMS: list[Term] = [
          "Just-in-time compilation: the first call traces the function into a graph, XLA compiles it, and "
          "later calls with the same shapes and dtypes reuse the compiled program.",
          "06", ("07", "08", "10", "16", "23"), ""),
+    Term("JEPA", ("joint-embedding predictive architecture", "I-JEPA", "V-JEPA", "LLM-JEPA"),
+         "Self-supervised learning that predicts the embedding of a hidden part of the input from the embedding of "
+         "a visible part, instead of reconstructing its pixels or tokens, so the model can ignore unpredictable "
+         "detail. A slow EMA copy of the encoder supplies the targets.",
+         "52", (), "LeCun, 2022; Assran et al., 2023"),
     Term("JVP", ("Jacobian-vector product",),
          "Jacobian-vector product: the change in a function's outputs for a given input direction, "
          "computed by forward mode without building the Jacobian.",
@@ -1793,6 +1803,11 @@ TERMS: list[Term] = [
          "A model in which each MLP is swapped for its transcoder; with error terms added back and attention "
          "patterns and norms frozen, it matches the real model exactly on one prompt and is linear.",
          "48", (), "Ameisen et al., 2025"),
+    Term("representation collapse", (),
+         "The trivial solution of a loss that compares embeddings: an encoder that maps every input to the same "
+         "vector predicts its own targets perfectly. Stop-gradients, slow EMA targets, contrastive negatives or "
+         "variance penalties prevent it.",
+         "52", (), ""),
     Term("reranker", ("rerankers",),
          "A second stage that rescores the top candidates from a fast retriever with a slower, more "
          "accurate model.",
@@ -2116,6 +2131,10 @@ TERMS: list[Term] = [
          "Divide logits by T before softmax: T < 1 sharpens the distribution toward the top choice, T > 1 "
          "flattens it, T → 0 is greedy decoding.",
          "04", ("14", "16", "18", "19", "26", "42"), ""),
+    Term("temperature scaling", (),
+         "Calibrating a trained classifier with one number: divide its logits by a temperature T fitted on held-out "
+         "data (by likelihood). Predictions and accuracy stay the same; only the confidence changes.",
+         "52", (), "Guo et al., 2017"),
     Term("temporal-difference learning", ("TD learning", "TD error", "TD-Gammon", "temporal difference"),
          "Updating value estimates toward a target built from the next step's estimate, learning from "
          "incomplete episodes. TD-Gammon used it to play backgammon in 1992.",
@@ -2349,7 +2368,7 @@ TERMS: list[Term] = [
     Term("world model", ("world models", "latent structure"),
          "An internal representation of the state of the world behind the data (like the board behind the "
          "moves) that a model builds and uses.",
-         "37", (), ""),
+         "37", ("52",), ""),
     Term("Xavier initialization", ("Glorot", "Xavier"),
          "Initial weight variance 2/(fan_in + fan_out), designed for tanh-like activations.",
          "11", (), "Glorot & Bengio, 2010"),

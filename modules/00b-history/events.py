@@ -309,4 +309,18 @@ EVENTS = [
               "no gradients: removing a looping direction lifted a 0.8B model's MATH-500 score from 7.9% to 48.1%.",
          "why_it_mattered": "LLMs doing the hand-editing of Module 46; follow-ups had models edit their own weights.",
          "module": "46-weights-by-hand", "url": "https://rikiyat.github.io/blog/weight-space-programming/"},
+    {"year": 2023, "title": "I-JEPA: predicting in embedding space", "who": "Assran, LeCun and colleagues (Meta AI)",
+         "what": "Learn image features by predicting the embeddings of hidden blocks from a visible block, not their "
+              "pixels, against a slowly updated copy of the encoder; no hand-designed augmentations.",
+         "why_it_mattered": "The first large result for LeCun's 2022 proposal to build world models that predict "
+                            "abstractions rather than every detail.",
+         "module": "52-jepa", "url": "https://arxiv.org/abs/2301.08243"},
+    {"year": 2025, "title": "JEPA reaches video, robots and language", "who": "Meta AI (V-JEPA 2); Huang, LeCun, "
+         "Balestriero (LLM-JEPA)",
+         "what": "V-JEPA 2 learned from over a million hours of video and, with under 62 hours of robot video, planned "
+              "pick-and-place moves zero-shot; LLM-JEPA added an embedding-prediction term to language-model "
+              "fine-tuning.",
+         "why_it_mattered": "Embedding prediction became a working alternative to generating every pixel or token, "
+                            "including for deciding what to do.",
+         "module": "52-jepa", "url": "https://arxiv.org/abs/2506.09985"},
 ]

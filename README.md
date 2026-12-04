@@ -191,6 +191,7 @@ it's first taught; `make rosetta-browse` opens them all in one notebook, and the
 | 48 | Tracing a circuit: patching, transcoders and attribution graphs (2022–2025) | ✅ |
 | 49 | Continual learning: forgetting, consolidation and sleep (1989–2026) | ✅ |
 | 50 | Uncensored models: removing refusals from the data and from the weights (2023–2024) | ✅ |
+| 52 | Predicting in embedding space: JEPA, and models that decide (2022–2026) | ✅ |
 
 ✅ = written and verified. Part 10 retells the field's history by rebuilding its milestones; each module says which earlier module to take first.
 
@@ -240,7 +241,8 @@ creators for videos, posts and docs. Most of all:
   [MNIST](https://doi.org/10.1109/5.726791) by LeCun, Cortes & Burges (CC BY-SA 3.0; downloaded from Google's mirror);
   [tiny Shakespeare](https://github.com/karpathy/char-rnn) from Andrej Karpathy's char-rnn;
   [NL-RX](https://arxiv.org/abs/1608.03000) by Locascio et al. (2016), in the chat-formatted copy from
-  galilai-group's [LLM-JEPA](https://github.com/galilai-group/llm-jepa) repo (Apache-2.0), Module 27; public-domain
+  galilai-group's [LLM-JEPA](https://github.com/galilai-group/llm-jepa) repo (Apache-2.0), Modules 27 and 52 (whose
+  LLM-JEPA loss follows that repo's code); public-domain
   detective novels from Standard Ebooks and Project Gutenberg, via deepseek-v3-jax;
   [ARC](https://allenai.org/data/arc) by the Allen Institute for AI (CC BY-SA 4.0); 49,950 arXiv abstracts
   from the [aws-ai](https://github.com/joebarbere/aws-ai) `local-kb` benchmark (Module 38);

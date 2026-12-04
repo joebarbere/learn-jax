@@ -1,6 +1,6 @@
 """Rosetta entries for Part 12, frontier architectures: LatentMoE and Engram's pieces (Module 40), linear
 attention and the delta rule (Module 41), distillation (Module 42), SigLIP's loss (Module 43), masked diffusion (Module 45), and setting, merging and
-editing weights by hand (Module 46)."""
+editing weights by hand (Module 46), and the target encoder, latent loss and calibration error of Module 52."""
 import numpy as np
 
 from learnjax.rosetta.entry import Entry as E
@@ -1294,4 +1294,148 @@ ENTRIES += [
               "and SDFT; `optax.losses.kl_divergence(log_q, p)` and `F.kl_div(log_q, p)` both compute it with the "
               "student's log-probabilities first.")),
       module="49", apis=("jax.numpy.logaddexp",)),
+]
+
+
+def _ema_inputs(r: np.random.Generator) -> dict:
+    return {"t": r.normal(size=(4, 3)), "o": r.normal(size=(4, 3)), "m": 0.9}
+
+
+def _jl_inputs(r: np.random.Generator) -> dict:
+    return {"pred": r.normal(size=(2, 5, 4)), "target": r.normal(size=(2, 5, 4)), "mask": r.random((2, 5)) < 0.5}
+
+
+def _ece_inputs(r: np.random.Generator) -> dict:
+    e = np.exp(2 * r.normal(size=(200, 4)))
+    return {"probs": e / e.sum(-1, keepdims=True), "labels": r.integers(0, 4, 200)}
+
+
+ENTRIES += [
+    E("EMA of weights (target encoder)", "Optimization",
+      "Keep a second copy of the weights that trails the trained ones: each step it moves a small fraction 1 − m "
+      "of the way toward them. With m near 1 it changes slowly, which gives a self-supervised model stable targets "
+      "to predict (I-JEPA, BYOL, DINO, and the 'EMA' checkpoints many trainers keep).",
+      r"\bar\theta \leftarrow m\,\bar\theta + (1 - m)\,\theta",
+      r"$\xi \leftarrow \tau \xi + (1 - \tau)\theta$ (BYOL); I-JEPA raises $m$ linearly from 0.996 to 1.0",
+      "target (...), online (...), m scalar -> (...), for every array in the weights", "ema(t, o, m)", _ema_inputs,
+      python="""
+        def ema(t, o, m):
+            return [[m * a + (1 - m) * b for a, b in zip(ra, rb)] for ra, rb in zip(t, o)]
+      """,
+      numpy="""
+        def ema(t, o, m):
+            return m * t + (1 - m) * o
+      """,
+      jax="""
+        def ema(t, o, m):
+            return optax.incremental_update(o, t, 1 - m)     # new, old, step: step·new + (1 − step)·old
+      """,
+      jax_by_hand="""
+        def ema(t, o, m):
+            return jax.tree.map(lambda a, b: m * a + (1 - m) * b, t, o)   # works on whole weight pytrees
+      """,
+      torch="""
+        def ema(t, o, m):
+            return torch.lerp(o, t, m)                       # o + m (t − o)
+      """,
+      notes=(("`optax.incremental_update(new, old, step_size)` puts the *online* weights first and takes 1 − m, "
+              "not m: the easiest argument order to get backwards."),
+             ("The target gets no gradient: it is updated only by this rule, never by the optimizer.")),
+      module="52", apis=("optax.incremental_update",)),
+    E("JEPA loss: masked squared error in embedding space", "Calculus and autodiff",
+      "Predict the embeddings of the hidden patches and score the prediction by squared error, only on those "
+      "patches. The targets come from the slow EMA encoder and get no gradient: without the stop-gradient the "
+      "easiest way to lower the loss is to map every image to the same embedding.",
+      r"\mathcal L = \frac{1}{\lvert B\rvert}\sum_{j \in B} \frac{1}{d}\big\lVert \hat s_j - "
+      r"\operatorname{sg}(s_j)\big\rVert_2^2",
+      r"$\frac{1}{M}\sum_{i=1}^{M}\sum_{j \in B_i}\lVert \hat s_{y_j} - s_{y_j}\rVert_2^2$ (Assran et al. 2023, "
+      r"the sum over each of the $M$ target blocks)",
+      "pred (..., N, d), target (..., N, d), mask (..., N) bool -> scalar", "jl(pred, target, mask)", _jl_inputs,
+      python="""
+        def jl(pred, target, mask):
+            tot, n = 0.0, 0
+            for pb, tb, mb in zip(pred, target, mask):
+                for p, t, m in zip(pb, tb, mb):
+                    if m:
+                        tot += sum((a - b) ** 2 for a, b in zip(p, t)) / len(p)
+                        n += 1
+            return tot / max(n, 1)
+      """,
+      numpy="""
+        def jl(pred, target, mask):
+            se = ((pred - target) ** 2).mean(-1)
+            return (se * mask).sum() / max(mask.sum(), 1)
+      """,
+      jax="""
+        def jl(pred, target, mask):
+            se = jnp.mean((pred - jax.lax.stop_gradient(target)) ** 2, -1)
+            return jnp.sum(se * mask) / jnp.maximum(jnp.sum(mask), 1)
+      """,
+      torch="""
+        def jl(pred, target, mask):
+            se = ((pred - target.detach()) ** 2).mean(-1)
+            return (se * mask).sum() / mask.sum().clamp(min=1)
+      """,
+      notes=(("NumPy has no gradients, so its version has nothing to stop; JAX's `stop_gradient` and PyTorch's "
+              "`.detach()` change only the backward pass, never the value."),
+             ("The paper sums over patches in a block and averages over blocks; averaging over everything only "
+              "rescales the loss, which the learning rate absorbs.")),
+      module="52"),
+    E("expected calibration error (ECE)", "Retrieval and evaluation",
+      "Group predictions by how confident they were, and in each group compare the confidence with how often the "
+      "prediction was right. ECE is the average gap, weighted by group size: 0 means '90% sure' really is right "
+      "90% of the time.",
+      r"\mathrm{ECE} = \sum_{b=1}^{B} \frac{\lvert S_b\rvert}{n}\,\big\lvert \operatorname{acc}(S_b) - "
+      r"\operatorname{conf}(S_b)\big\rvert",
+      r"Guo et al. 2017, eq. 3, with $M$ equal-width bins $B_m$ of the top probability $\hat p_i$",
+      "probs (n, K), labels (n,) -> scalar (10 bins)", "ece(probs, labels)", _ece_inputs,
+      python="""
+        def ece(probs, labels, bins=10):
+            out = 0.0
+            for b in range(bins):
+                lo, hi = b / bins, (b + 1) / bins
+                hits = []
+                for p, y in zip(probs, labels):
+                    c = max(p)
+                    if lo < c <= hi:
+                        hits.append((c, list(p).index(c) == y))
+                if hits:
+                    acc = sum(r for _, r in hits) / len(hits)
+                    conf = sum(c for c, _ in hits) / len(hits)
+                    out += len(hits) / len(probs) * abs(acc - conf)
+            return out
+      """,
+      numpy="""
+        def ece(probs, labels, bins=10):
+            conf, right = probs.max(-1), probs.argmax(-1) == labels
+            idx = np.clip(np.ceil(conf * bins).astype(int) - 1, 0, bins - 1)    # bin (lo, hi]
+            out = 0.0
+            for b in range(bins):
+                m = idx == b
+                if m.any():
+                    out += m.mean() * abs(right[m].mean() - conf[m].mean())
+            return out
+      """,
+      jax="""
+        def ece(probs, labels, bins=10):
+            conf, right = probs.max(-1), (probs.argmax(-1) == labels).astype(probs.dtype)
+            idx = jnp.clip(jnp.ceil(conf * bins).astype(jnp.int32) - 1, 0, bins - 1)
+            n = jnp.bincount(idx, length=bins)                      # per-bin counts, sums of accuracy and confidence
+            acc, cf = jnp.bincount(idx, right, length=bins), jnp.bincount(idx, conf, length=bins)
+            return jnp.sum(jnp.abs(acc - cf)) / probs.shape[0]      # Σ_b n_b/n · |acc_b/n_b − conf_b/n_b|
+      """,
+      torch="""
+        def ece(probs, labels, bins=10):
+            conf, pred = probs.max(-1)
+            right = (pred == labels).to(probs.dtype)
+            idx = (torch.ceil(conf * bins).long() - 1).clamp(0, bins - 1)
+            acc = torch.zeros(bins, dtype=probs.dtype).index_add_(0, idx, right)
+            cf = torch.zeros(bins, dtype=probs.dtype).index_add_(0, idx, conf)
+            return (acc - cf).abs().sum() / probs.shape[0]
+      """,
+      notes=(("The weighted per-bin gap simplifies: n_b/n · |acc_b − conf_b| = |Σ right − Σ conf| / n over the "
+              "bin, so the JAX and PyTorch versions only need per-bin sums."),
+             ("ECE depends on the binning (15 bins in Guo et al., 10 here); compare models with the same bins. It "
+              "also says nothing about accuracy: a model that always says 10% on a 10-class task is calibrated.")),
+      module="52"),
 ]

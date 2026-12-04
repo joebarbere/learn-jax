@@ -7,18 +7,18 @@ Each operation the course introduces, written five ways: the formula (and how pa
 - **Arrays and reductions:** [sum along an axis](#sum-along-an-axis), [broadcasting (outer sum)](#broadcasting-outer-sum), [cumulative sum](#cumulative-sum), [scatter-add (update at indices)](#scatter-add-update-at-indices), [batched matrix multiply (einsum)](#batched-matrix-multiply-einsum), [max and argmax (reductions)](#max-and-argmax-reductions), [mean, standard deviation and median](#mean-standard-deviation-and-median), [boolean masks: where, any and all](#boolean-masks-where-any-and-all), [ranges and grids](#ranges-and-grids), [stack, concatenate and split](#stack-concatenate-and-split), [moving axes: transpose, moveaxis and swapaxes](#moving-axes-transpose-moveaxis-and-swapaxes), [repeat, tile and broadcast_to](#repeat-tile-and-broadcastto), [pad and roll](#pad-and-roll), [flip an axis](#flip-an-axis), [sort and argsort](#sort-and-argsort), [cumulative product](#cumulative-product), [identity, diagonal and triangular matrices](#identity-diagonal-and-triangular-matrices), [segment sum (group-by add)](#segment-sum-group-by-add), [difference-in-means direction](#difference-in-means-direction)
 - **Elementwise math:** [exp, log and powers](#exp-log-and-powers), [trig and sign functions](#trig-and-sign-functions), [log1p and expm1 (accurate near zero)](#log1p-and-expm1-accurate-near-zero), [clip, maximum and minimum (elementwise)](#clip-maximum-and-minimum-elementwise), [round to bfloat16](#round-to-bfloat16)
 - **Linear algebra:** [dot product](#dot-product), [linear layer](#linear-layer), [L2 norm](#l2-norm), [cosine similarity](#cosine-similarity), [solve a linear system](#solve-a-linear-system), [eigenvalues of a symmetric matrix](#eigenvalues-of-a-symmetric-matrix), [trace of a matrix](#trace-of-a-matrix), [low-rank approximation (SVD)](#low-rank-approximation-svd), [determinant](#determinant), [least squares](#least-squares), [triangular solve (forward substitution)](#triangular-solve-forward-substitution), [bilinear resize of a grid (position-embedding interpolation)](#bilinear-resize-of-a-grid-position-embedding-interpolation), [rank-one edit of a weight matrix (ROME)](#rank-one-edit-of-a-weight-matrix-rome), [directional ablation of a weight matrix](#directional-ablation-of-a-weight-matrix), [total influence in a graph](#total-influence-in-a-graph)
-- **Calculus and autodiff:** [gradient](#gradient), [Jacobian](#jacobian), [value and gradient together](#value-and-gradient-together), [Jacobian-vector product (forward mode)](#jacobian-vector-product-forward-mode), [vector-Jacobian product (reverse mode)](#vector-jacobian-product-reverse-mode), [Hessian](#hessian), [stop-gradient](#stop-gradient), [attribution patching](#attribution-patching)
+- **Calculus and autodiff:** [gradient](#gradient), [Jacobian](#jacobian), [value and gradient together](#value-and-gradient-together), [Jacobian-vector product (forward mode)](#jacobian-vector-product-forward-mode), [vector-Jacobian product (reverse mode)](#vector-jacobian-product-reverse-mode), [Hessian](#hessian), [stop-gradient](#stop-gradient), [attribution patching](#attribution-patching), [JEPA loss: masked squared error in embedding space](#jepa-loss-masked-squared-error-in-embedding-space)
 - **Random numbers:** [normal samples](#normal-samples), [uniform samples](#uniform-samples), [random integers](#random-integers), [categorical sampling](#categorical-sampling), [Bernoulli samples](#bernoulli-samples), [shuffle (random permutation)](#shuffle-random-permutation), [sample without replacement](#sample-without-replacement), [He (Kaiming) normal initialization](#he-kaiming-normal-initialization)
 - **Control flow and transforms:** [apply a function to every row: vmap and lax.map](#apply-a-function-to-every-row-vmap-and-laxmap), [loop with carried state: lax.scan](#loop-with-carried-state-laxscan), [fixed and open-ended loops: fori_loop and while_loop](#fixed-and-open-ended-loops-foriloop-and-whileloop), [branches: lax.cond and lax.switch](#branches-laxcond-and-laxswitch)
 - **Probability and information:** [softmax](#softmax), [log-sum-exp](#log-sum-exp), [cross-entropy from logits](#cross-entropy-from-logits), [KL divergence](#kl-divergence), [log-softmax](#log-softmax), [one-hot encoding](#one-hot-encoding), [binary cross-entropy from logits](#binary-cross-entropy-from-logits), [perplexity](#perplexity), [skip-gram negative-sampling loss](#skip-gram-negative-sampling-loss), [distillation loss (teacher's top-k, temperature T)](#distillation-loss-teachers-top-k-temperature-t), [masked diffusion loss (MDLM)](#masked-diffusion-loss-mdlm), [sigmoid image-text loss (SigLIP)](#sigmoid-image-text-loss-siglip), [naive Bayes readout for binary features](#naive-bayes-readout-for-binary-features), [refusal score](#refusal-score), [per-token KL: forward, reverse, Jensen-Shannon](#per-token-kl-forward-reverse-jensen-shannon)
-- **Optimization:** [Adam update](#adam-update), [clip by global norm](#clip-by-global-norm), [SGD with momentum](#sgd-with-momentum), [RMSProp](#rmsprop), [AdamW (decoupled weight decay)](#adamw-decoupled-weight-decay), [learning-rate schedules (warmup, cosine, linear)](#learning-rate-schedules-warmup-cosine-linear), [Muon: orthogonalized update (Newton–Schulz)](#muon-orthogonalized-update-newtonschulz), [TIES merging of task vectors](#ties-merging-of-task-vectors), [elastic weight consolidation penalty](#elastic-weight-consolidation-penalty)
+- **Optimization:** [Adam update](#adam-update), [clip by global norm](#clip-by-global-norm), [SGD with momentum](#sgd-with-momentum), [RMSProp](#rmsprop), [AdamW (decoupled weight decay)](#adamw-decoupled-weight-decay), [learning-rate schedules (warmup, cosine, linear)](#learning-rate-schedules-warmup-cosine-linear), [Muon: orthogonalized update (Newton–Schulz)](#muon-orthogonalized-update-newtonschulz), [TIES merging of task vectors](#ties-merging-of-task-vectors), [elastic weight consolidation penalty](#elastic-weight-consolidation-penalty), [EMA of weights (target encoder)](#ema-of-weights-target-encoder)
 - **Neural network layers:** [ReLU and leaky ReLU](#relu-and-leaky-relu), [GELU](#gelu), [sigmoid, log-sigmoid and softplus](#sigmoid-log-sigmoid-and-softplus), [SiLU (swish)](#silu-swish), [LayerNorm](#layernorm), [RMSNorm](#rmsnorm), [BatchNorm (training mode)](#batchnorm-training-mode), [GroupNorm](#groupnorm), [dropout (inverted)](#dropout-inverted), [2-D convolution](#2-d-convolution), [max pooling](#max-pooling), [transposed convolution](#transposed-convolution), [embedding lookup](#embedding-lookup), [dynamic slice (a window at a traced position)](#dynamic-slice-a-window-at-a-traced-position), [LoRA forward](#lora-forward), [perceptron update](#perceptron-update), [Hopfield network: energy and update](#hopfield-network-energy-and-update), [n-gram hash (multiplicative XOR)](#n-gram-hash-multiplicative-xor), [causal depthwise dilated convolution](#causal-depthwise-dilated-convolution), [TopK sparse code](#topk-sparse-code)
 - **Attention and transformers:** [scaled dot-product attention (causal)](#scaled-dot-product-attention-causal), [grouped-query attention](#grouped-query-attention), [rotary position embedding (RoPE)](#rotary-position-embedding-rope), [SwiGLU feed-forward](#swiglu-feed-forward), [mixture-of-experts routing (top-k with grouped matmul)](#mixture-of-experts-routing-top-k-with-grouped-matmul), [LatentMoE layer](#latentmoe-layer), [Engram context gate](#engram-context-gate)
 - **Sampling and inference:** [KV cache write](#kv-cache-write), [temperature and top-k filter](#temperature-and-top-k-filter), [top-p (nucleus) filter](#top-p-nucleus-filter), [int8 absmax quantization](#int8-absmax-quantization), [importance-weighted quantization](#importance-weighted-quantization)
 - **Sequence and state-space models:** [LSTM cell](#lstm-cell), [2-D RNN sweep (MDRNN)](#2-d-rnn-sweep-mdrnn), [linear recurrence as a parallel scan](#linear-recurrence-as-a-parallel-scan), [long convolution via FFT](#long-convolution-via-fft), [decayed linear attention (recurrent form)](#decayed-linear-attention-recurrent-form), [gated delta rule](#gated-delta-rule)
 - **Generative models:** [VAE reparameterization and Gaussian KL](#vae-reparameterization-and-gaussian-kl), [diffusion forward noising](#diffusion-forward-noising), [contrastive (CLIP / InfoNCE) loss](#contrastive-clip--infonce-loss)
 - **Reinforcement learning and preferences:** [GRPO group-relative advantage](#grpo-group-relative-advantage), [DQN target and Huber loss](#dqn-target-and-huber-loss), [PUCT score (AlphaZero search)](#puct-score-alphazero-search), [Bradley–Terry reward-model loss](#bradleyterry-reward-model-loss), [DPO loss](#dpo-loss)
-- **Retrieval and evaluation:** [BM25 scoring as a sparse matrix product](#bm25-scoring-as-a-sparse-matrix-product), [reciprocal rank fusion](#reciprocal-rank-fusion), [MRR and nDCG@k](#mrr-and-ndcgk), [fraction of variance unexplained](#fraction-of-variance-unexplained), [mutual nearest-neighbour alignment](#mutual-nearest-neighbour-alignment), [logit difference](#logit-difference)
+- **Retrieval and evaluation:** [BM25 scoring as a sparse matrix product](#bm25-scoring-as-a-sparse-matrix-product), [reciprocal rank fusion](#reciprocal-rank-fusion), [MRR and nDCG@k](#mrr-and-ndcgk), [fraction of variance unexplained](#fraction-of-variance-unexplained), [mutual nearest-neighbour alignment](#mutual-nearest-neighbour-alignment), [logit difference](#logit-difference), [expected calibration error (ECE)](#expected-calibration-error-ece)
 
 ## Reading paper notation
 
@@ -3044,6 +3044,69 @@ def atp(grad, clean, corrupt):
 - Get grad with jax.grad of the metric with respect to an additive offset at the activation (zero at the corrupted run): with jaxprobe, patch the tap with x + delta and differentiate in delta.
 - It is exact for a linear metric and wrong where attention saturates; Module 48 shows a head it underrates by 3×.
 
+### JEPA loss: masked squared error in embedding space
+
+*Module 52.*
+
+Predict the embeddings of the hidden patches and score the prediction by squared error, only on those patches. The targets come from the slow EMA encoder and get no gradient: without the stop-gradient the easiest way to lower the loss is to map every image to the same embedding.
+
+$$
+\mathcal L = \frac{1}{\lvert B\rvert}\sum_{j \in B} \frac{1}{d}\big\lVert \hat s_j - \operatorname{sg}(s_j)\big\rVert_2^2
+$$
+
+**In papers:** $\frac{1}{M}\sum_{i=1}^{M}\sum_{j \in B_i}\lVert \hat s_{y_j} - s_{y_j}\rVert_2^2$ (Assran et al. 2023, the sum over each of the $M$ target blocks)
+
+**Shapes:** `pred (..., N, d), target (..., N, d), mask (..., N) bool -> scalar`
+
+**Python**
+
+```python
+def jl(pred, target, mask):
+    tot, n = 0.0, 0
+    for pb, tb, mb in zip(pred, target, mask):
+        for p, t, m in zip(pb, tb, mb):
+            if m:
+                tot += sum((a - b) ** 2 for a, b in zip(p, t)) / len(p)
+                n += 1
+    return tot / max(n, 1)
+```
+
+**NumPy**
+
+```python
+import numpy as np
+
+def jl(pred, target, mask):
+    se = ((pred - target) ** 2).mean(-1)
+    return (se * mask).sum() / max(mask.sum(), 1)
+```
+
+**JAX**
+
+```python
+import jax
+import jax.numpy as jnp
+
+def jl(pred, target, mask):
+    se = jnp.mean((pred - jax.lax.stop_gradient(target)) ** 2, -1)
+    return jnp.sum(se * mask) / jnp.maximum(jnp.sum(mask), 1)
+```
+
+**PyTorch**
+
+```python
+import torch
+
+def jl(pred, target, mask):
+    se = ((pred - target.detach()) ** 2).mean(-1)
+    return (se * mask).sum() / mask.sum().clamp(min=1)
+```
+
+**Where they differ**
+
+- NumPy has no gradients, so its version has nothing to stop; JAX's `stop_gradient` and PyTorch's `.detach()` change only the backward pass, never the value.
+- The paper sums over patches in a block and averages over blocks; averaging over everything only rescales the loss, which the learning rate absorbs.
+
 ## Random numbers
 
 ### normal samples
@@ -5670,6 +5733,70 @@ def ewc(params, anchor, fisher):
 
 - The diagonal Fisher is usually estimated as the mean *squared gradient* of the old task's loss (the empirical Fisher); Kirkpatrick et al. sample labels from the model instead. Both are cheap: one backward pass per batch.
 - For a model, `params` is a pytree: `jax.tree.map` pairs the three trees leaf by leaf. In PyTorch you loop over `named_parameters()` and keep dicts of anchors and Fishers by name.
+
+### EMA of weights (target encoder)
+
+*Module 52.*
+
+Keep a second copy of the weights that trails the trained ones: each step it moves a small fraction 1 − m of the way toward them. With m near 1 it changes slowly, which gives a self-supervised model stable targets to predict (I-JEPA, BYOL, DINO, and the 'EMA' checkpoints many trainers keep).
+
+$$
+\bar\theta \leftarrow m\,\bar\theta + (1 - m)\,\theta
+$$
+
+**In papers:** $\xi \leftarrow \tau \xi + (1 - \tau)\theta$ (BYOL); I-JEPA raises $m$ linearly from 0.996 to 1.0
+
+**Shapes:** `target (...), online (...), m scalar -> (...), for every array in the weights`
+
+**JAX names:** `optax.incremental_update`
+
+**Python**
+
+```python
+def ema(t, o, m):
+    return [[m * a + (1 - m) * b for a, b in zip(ra, rb)] for ra, rb in zip(t, o)]
+```
+
+**NumPy**
+
+```python
+import numpy as np
+
+def ema(t, o, m):
+    return m * t + (1 - m) * o
+```
+
+**JAX**
+
+```python
+import optax
+
+def ema(t, o, m):
+    return optax.incremental_update(o, t, 1 - m)     # new, old, step: step·new + (1 − step)·old
+```
+
+**JAX, by hand**
+
+```python
+import jax
+
+def ema(t, o, m):
+    return jax.tree.map(lambda a, b: m * a + (1 - m) * b, t, o)   # works on whole weight pytrees
+```
+
+**PyTorch**
+
+```python
+import torch
+
+def ema(t, o, m):
+    return torch.lerp(o, t, m)                       # o + m (t − o)
+```
+
+**Where they differ**
+
+- `optax.incremental_update(new, old, step_size)` puts the *online* weights first and takes 1 − m, not m: the easiest argument order to get backwards.
+- The target gets no gradient: it is updated only by this rule, never by the optimizer.
 
 ## Neural network layers
 
@@ -9598,6 +9725,87 @@ def logit_diff(logits, io, s):
 
 - Normalised against a clean and a corrupted run, (LD − LD_corrupt) / (LD_clean − LD_corrupt), it becomes the patching effect Module 48 plots: 0 = nothing restored, 1 = everything.
 
+### expected calibration error (ECE)
+
+*Module 52.*
+
+Group predictions by how confident they were, and in each group compare the confidence with how often the prediction was right. ECE is the average gap, weighted by group size: 0 means '90% sure' really is right 90% of the time.
+
+$$
+\mathrm{ECE} = \sum_{b=1}^{B} \frac{\lvert S_b\rvert}{n}\,\big\lvert \operatorname{acc}(S_b) - \operatorname{conf}(S_b)\big\rvert
+$$
+
+**In papers:** Guo et al. 2017, eq. 3, with $M$ equal-width bins $B_m$ of the top probability $\hat p_i$
+
+**Shapes:** `probs (n, K), labels (n,) -> scalar (10 bins)`
+
+**Python**
+
+```python
+def ece(probs, labels, bins=10):
+    out = 0.0
+    for b in range(bins):
+        lo, hi = b / bins, (b + 1) / bins
+        hits = []
+        for p, y in zip(probs, labels):
+            c = max(p)
+            if lo < c <= hi:
+                hits.append((c, list(p).index(c) == y))
+        if hits:
+            acc = sum(r for _, r in hits) / len(hits)
+            conf = sum(c for c, _ in hits) / len(hits)
+            out += len(hits) / len(probs) * abs(acc - conf)
+    return out
+```
+
+**NumPy**
+
+```python
+import numpy as np
+
+def ece(probs, labels, bins=10):
+    conf, right = probs.max(-1), probs.argmax(-1) == labels
+    idx = np.clip(np.ceil(conf * bins).astype(int) - 1, 0, bins - 1)    # bin (lo, hi]
+    out = 0.0
+    for b in range(bins):
+        m = idx == b
+        if m.any():
+            out += m.mean() * abs(right[m].mean() - conf[m].mean())
+    return out
+```
+
+**JAX**
+
+```python
+import jax.numpy as jnp
+
+def ece(probs, labels, bins=10):
+    conf, right = probs.max(-1), (probs.argmax(-1) == labels).astype(probs.dtype)
+    idx = jnp.clip(jnp.ceil(conf * bins).astype(jnp.int32) - 1, 0, bins - 1)
+    n = jnp.bincount(idx, length=bins)                      # per-bin counts, sums of accuracy and confidence
+    acc, cf = jnp.bincount(idx, right, length=bins), jnp.bincount(idx, conf, length=bins)
+    return jnp.sum(jnp.abs(acc - cf)) / probs.shape[0]      # Σ_b n_b/n · |acc_b/n_b − conf_b/n_b|
+```
+
+**PyTorch**
+
+```python
+import torch
+
+def ece(probs, labels, bins=10):
+    conf, pred = probs.max(-1)
+    right = (pred == labels).to(probs.dtype)
+    idx = (torch.ceil(conf * bins).long() - 1).clamp(0, bins - 1)
+    acc = torch.zeros(bins, dtype=probs.dtype).index_add_(0, idx, right)
+    cf = torch.zeros(bins, dtype=probs.dtype).index_add_(0, idx, conf)
+    return (acc - cf).abs().sum() / probs.shape[0]
+```
+
+**Where they differ**
+
+- The weighted per-bin gap simplifies: n_b/n · |acc_b − conf_b| = |Σ right − Σ conf| / n over the bin, so the JAX and PyTorch versions only need per-bin sums.
+- ECE depends on the binning (15 bins in Guo et al., 10 here); compare models with the same bins. It also says nothing about accuracy: a model that always says 10% on a 10-class task is calibrated.
+
 ## Index by JAX name
 
 Every JAX, optax and Flax name the lessons use for math, and the entry that explains it. Names that are plumbing rather than math (devices, dtypes, sharding setup, pytree utilities) are listed in `learnjax/rosetta/coverage.py` with what they are instead.
@@ -9743,6 +9951,7 @@ Every JAX, optax and Flax name the lessons use for math, and the entry that expl
 | `optax.chain` | [clip by global norm](#clip-by-global-norm) |
 | `optax.clip_by_global_norm` | [clip by global norm](#clip-by-global-norm) |
 | `optax.contrib.muon` | [Muon: orthogonalized update (Newton–Schulz)](#muon-orthogonalized-update-newtonschulz) |
+| `optax.incremental_update` | [EMA of weights (target encoder)](#ema-of-weights-target-encoder) |
 | `optax.linear_schedule` | [learning-rate schedules (warmup, cosine, linear)](#learning-rate-schedules-warmup-cosine-linear) |
 | `optax.rmsprop` | [RMSProp](#rmsprop) |
 | `optax.sgd` | [SGD with momentum](#sgd-with-momentum) |

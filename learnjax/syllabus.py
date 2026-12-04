@@ -72,6 +72,7 @@ MODULES = [
     (49, "49-continual-learning", "Continual learning: forgetting, consolidation and sleep (1989–2026)", 12),
     (50, "50-uncensored-models", "Uncensored models: removing refusals from the data and from the weights (2023–2024)",
      12),
+    (52, "52-jepa", "Predicting in embedding space: JEPA, and models that decide (2022–2026)", 12),
 ]
 
 

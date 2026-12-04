@@ -675,6 +675,17 @@ PAPERS.update({
             2023, arxiv("2310.20624"), "The data route at its cheapest: a LoRA on one GPU removes refusal."),
          _p("Refusal in Language Models Is Mediated by a Single Direction", "Arditi et al.", 2024, arxiv("2406.11717"),
             "The weight route: a difference-in-means direction, chosen by bypass/induce/KL, projected out of the weights.")],
+    52: [_p("A Path Towards Autonomous Machine Intelligence", "LeCun", 2022, "https://openreview.net/forum?id=BZ5a1r-kVsf",
+            "The position paper: learn world models by predicting in representation space, then plan with them."),
+         _p("Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture", "Assran et al.", 2023,
+            arxiv("2301.08243"), "I-JEPA: predict masked blocks' embeddings from a context block, with an EMA target."),
+         _p("V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning", "Assran et al.",
+            2025, arxiv("2506.09985"), "The same idea on a million hours of video, then robot planning in embedding space."),
+         _p("LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architectures",
+            "Huang, LeCun, Balestriero", 2025, arxiv("2509.14252"),
+            "A JEPA term added to fine-tuning: predict the code view's embedding from the text view's."),
+         _p("On Calibration of Modern Neural Networks", "Guo, Pleiss, Sun, Weinberger", 2017, arxiv("1706.04599"),
+            "Deep classifiers are overconfident; ECE measures it and one temperature fixes most of it.")],
 })
 
 

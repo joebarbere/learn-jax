@@ -557,6 +557,14 @@ The papers behind each module's ideas, with a line on why each matters. Read a m
 - **[LoRA Fine-tuning Efficiently Undoes Safety Training in Llama 2-Chat 70B](https://arxiv.org/abs/2310.20624)** — Lermen, Rogers-Smith, Ladish, 2023. The data route at its cheapest: a LoRA on one GPU removes refusal.
 - **[Refusal in Language Models Is Mediated by a Single Direction](https://arxiv.org/abs/2406.11717)** — Arditi et al., 2024. The weight route: a difference-in-means direction, chosen by bypass/induce/KL, projected out of the weights.
 
+### 52 · Predicting in embedding space: JEPA, and models that decide (2022–2026)
+
+- **[A Path Towards Autonomous Machine Intelligence](https://openreview.net/forum?id=BZ5a1r-kVsf)** — LeCun, 2022. The position paper: learn world models by predicting in representation space, then plan with them.
+- **[Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture](https://arxiv.org/abs/2301.08243)** — Assran et al., 2023. I-JEPA: predict masked blocks' embeddings from a context block, with an EMA target.
+- **[V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning](https://arxiv.org/abs/2506.09985)** — Assran et al., 2025. The same idea on a million hours of video, then robot planning in embedding space.
+- **[LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architectures](https://arxiv.org/abs/2509.14252)** — Huang, LeCun, Balestriero, 2025. A JEPA term added to fine-tuning: predict the code view's embedding from the text view's.
+- **[On Calibration of Modern Neural Networks](https://arxiv.org/abs/1706.04599)** — Guo, Pleiss, Sun, Weinberger, 2017. Deep classifiers are overconfident; ECE measures it and one temperature fixes most of it.
+
 ## Books
 
 For a second pass, or a different angle. Most are free to read online from their authors; each entry says so.

@@ -1,6 +1,6 @@
 # Glossary
 
-630 terms from the course, each with the module that teaches it and the others where it matters; read a term's module section for the full story.
+634 terms from the course, each with the module that teaches it and the others where it matters; read a term's module section for the full story.
 
 [#](#symbols) · [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [H](#h) · [I](#i) · [J](#j) · [K](#k) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [Q](#q) · [R](#r) · [S](#s) · [T](#t) · [U](#u) · [V](#v) · [W](#w) · [X](#x)
 
@@ -208,6 +208,7 @@
 - **evaluator-optimizer** — A workflow in which one call proposes an answer and another critiques it, repeating until the critic is satisfied. *(Module 39.)* Origin: Anthropic, 2024; Shinn et al., 2023.
 - **exact match** — Scoring a generated answer as right only if it equals the reference after normalization. *(Module 21; also 20.)*
 - **expectation** — The probability-weighted average of a random variable: its long-run mean. *(Module 04.)*
+- **expected calibration error** — How far a classifier's confidence is from how often it is right: bin predictions by confidence, compare each bin's accuracy with its average confidence, and average the gaps weighted by bin size. 0 means "90% sure" is right 90% of the time. *(Module 52.)* Origin: Naeini et al., 2015; Guo et al., 2017.
 - **experience replay** — Storing past transitions and training on random samples of them, which breaks correlations between consecutive steps and reuses data. *(Module 34.)* Origin: Lin, 1992; Mnih et al., 2015.
 - **experience replay** — Mix examples from earlier tasks into each new training batch, so the old tasks keep being practised. *(Module 49; also 34.)* Origin: Lin, 1992; McClelland et al., 1995.
 - **expert parallelism** — Placing different MoE experts on different devices and using all-to-all to send each token to its experts' devices. *(Module 24; also 40.)*
@@ -328,6 +329,7 @@
 - **JAX** — A Python library with a NumPy-like API whose functions can be transformed: differentiated (`grad`), compiled (`jit`), vectorized (`vmap`) and parallelized. It works by tracing Python into a graph that XLA compiles. *(Module 00; also 03, 06, 07, 23, 24.)* Origin: Frostig, Johnson, Leary, 2018.
 - **jax.grad** — JAX's transformation that turns a scalar-valued function into one that returns its gradient (reverse mode). `value_and_grad` returns the loss too. *(Module 03; also 07, 08, 10, 11, 20.)*
 - **jaxpr** — JAX's intermediate representation: the traced recording of a function as a list of primitive operations. `jax.make_jaxpr` prints it. *(Module 06; also 07.)*
+- **JEPA** — Self-supervised learning that predicts the embedding of a hidden part of the input from the embedding of a visible part, instead of reconstructing its pixels or tokens, so the model can ignore unpredictable detail. A slow EMA copy of the encoder supplies the targets. *(Module 52.)* Origin: LeCun, 2022; Assran et al., 2023.
 - **jit** — Just-in-time compilation: the first call traces the function into a graph, XLA compiles it, and later calls with the same shapes and dtypes reuse the compiled program. *(Module 06; also 07, 08, 10, 16, 23.)*
 - **JVP** — Jacobian-vector product: the change in a function's outputs for a given input direction, computed by forward mode without building the Jacobian. *(Module 03.)*
 
@@ -576,6 +578,7 @@
 - **reparameterization trick** — Write a sample as μ + σ·ε with ε random noise, so gradients can flow through the sampling step to μ and σ. *(Module 33.)* Origin: Kingma & Welling, 2013.
 - **repetition penalty** — Lowering the logits of tokens already generated to discourage loops. *(Module 18.)* Origin: Keskar et al., 2019.
 - **replacement model** — A model in which each MLP is swapped for its transcoder; with error terms added back and attention patterns and norms frozen, it matches the real model exactly on one prompt and is linear. *(Module 48.)* Origin: Ameisen et al., 2025.
+- **representation collapse** — The trivial solution of a loss that compares embeddings: an encoder that maps every input to the same vector predicts its own targets perfectly. Stop-gradients, slow EMA targets, contrastive negatives or variance penalties prevent it. *(Module 52.)*
 - **reranker** — A second stage that rescores the top candidates from a fast retriever with a slower, more accurate model. *(Module 38.)*
 - **residual connection** — Adding a block's input to its output, x + f(x). Gradients get a direct path back through the network, which is what makes very deep networks trainable. *(Module 11; also 31.)* Origin: He et al., 2015.
 - **residual stream** — The vector each token carries through the network; every attention and MLP block reads from it and adds its output back. A useful mental model for interpretability. *(Module 16; also 37, 47.)* Origin: Elhage et al., 2021.
@@ -674,6 +677,7 @@
 - **target network** — A slowly updated copy of the Q-network used to compute training targets, so the targets don't chase every update. *(Module 34.)* Origin: Mnih et al., 2015.
 - **task arithmetic** — Treating the weight change from fine-tuning as a vector you can add, subtract and scale to combine or remove skills. *(Module 20; also 46.)* Origin: Ilharco et al., 2022.
 - **temperature** — Divide logits by T before softmax: T < 1 sharpens the distribution toward the top choice, T > 1 flattens it, T → 0 is greedy decoding. *(Module 04; also 14, 16, 18, 19, 26, 42.)*
+- **temperature scaling** — Calibrating a trained classifier with one number: divide its logits by a temperature T fitted on held-out data (by likelihood). Predictions and accuracy stay the same; only the confidence changes. *(Module 52.)* Origin: Guo et al., 2017.
 - **temporal-difference learning** — Updating value estimates toward a target built from the next step's estimate, learning from incomplete episodes. TD-Gammon used it to play backgammon in 1992. *(Module 34.)* Origin: Sutton, 1988; Tesauro, 1992.
 - **tensor parallelism** — Splitting each weight matrix across devices (column- or row-wise) so each computes part of every layer, with collectives in between. *(Module 24.)* Origin: Shoeybi et al., 2019 (Megatron-LM).
 - **Terraform** — An infrastructure-as-code tool that creates cloud resources from configuration files; `apply` is the step that actually provisions and costs money. *(Module 25.)*
@@ -746,7 +750,7 @@
 - **word2vec** — Mikolov's 2013 method for learning word embeddings by training a shallow model to predict context words; it showed vectors capture meaning (king − man + woman ≈ queen). *(Module 30; also 00b, 32.)* Origin: Mikolov et al., 2013.
 - **workflow** — LLMs and tools orchestrated through predefined code paths, as opposed to an agent that directs itself. Anthropic's five patterns are prompt chaining, routing, parallelization, orchestrator-workers and evaluator-optimizer. *(Module 39.)* Origin: Anthropic, 2024 (Building effective agents).
 - **workgroup** — Threads that run on one compute unit and can share LDS and synchronize; at most 1024 threads. *(Module 23; also 22.)*
-- **world model** — An internal representation of the state of the world behind the data (like the board behind the moves) that a model builds and uses. *(Module 37.)*
+- **world model** — An internal representation of the state of the world behind the data (like the board behind the moves) that a model builds and uses. *(Module 37; also 52.)*
 - **WY representation** — A compact form for a product of (I − β k kᵀ) factors. It lets the delta rule run chunk by chunk with one triangular solve and a few matmuls per chunk. *(Module 41.)* Origin: Yang et al., 2024 (DeltaNet).
 
 <a id="x"></a>
