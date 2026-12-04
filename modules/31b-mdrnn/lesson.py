@@ -219,7 +219,7 @@ def _(ex, jnp, lj, mo, np):
 
 
 @app.cell
-def _(M, data, ex, jax, jnp, lj, mo, np):
+def _(M, RUNS, data, ex, jax, jnp, json, lj, mo, np):
     def _check():
         p = M.init_sweep(jax.random.key(2), 4, 32)
         x = jnp.asarray(data[0][:256])
@@ -231,18 +231,35 @@ def _(M, data, ex, jax, jnp, lj, mo, np):
     _a = lj.attempt(_check)
     if _a.ok:
         _d, _tc, _tw = _a.value
+        _p = RUNS / "results.json"
+        _saved = json.loads(_p.read_text()).get("timing") if _p.exists() else None
+        _col = " | `train.py`'s run |" if _saved else " |"
+        _sep = "---|" if _saved else ""
+        _c1 = f" {1000 * _saved['sweep_cellwise_s']:.1f} ms |" if _saved else ""
+        _c2 = f" {1000 * _saved['sweep_wavefront_s']:.1f} ms |" if _saved else ""
+        _slow = _tc / _tw < 1.5
+        _speed = (f"{_tc / _tw:.1f}" if not _slow else
+                  f"Normally {_saved['sweep_cellwise_s'] / _saved['sweep_wavefront_s']:.1f}" if _saved else "Normally about 2.5")
+        _note = (f"""
+    **This run measured no speedup.** That is almost certainly not your code. The same sweep is slow in some
+    runs of this lesson and fast in others, which points at compilation: XLA chooses among candidate GPU
+    kernels by timing them, and on ROCm that timer is unreliable (the "Delay kernel timed out" warnings in the
+    log), so now and then it seems to keep a slow one. Re-run the cell; the same sweep usually takes about a third of the
+    cell-by-cell time{f", as in `train.py`'s run ({_saved['sweep_cellwise_s'] / _saved['sweep_wavefront_s']:.1f}× faster)" if _saved else ""}.
+    Measuring kernels is part of the job: one timing is an anecdote.
+    """ if _slow else "")
         _out = mo.md(f"""
     Your wavefront agrees with a cell-by-cell sweep to **{_d:.1e}** (float32 rounding). One forward and
     backward pass over a batch of 256 images, H = 32, on the GPU:
 
-    | order | sequential steps | time |
-    |---|---|---|
-    | cell by cell (a scan of rows of scans of cells) | 196 | {1000 * _tc:.1f} ms |
-    | diagonal wavefront (your `mdrnn_sweep`) | 27 | **{1000 * _tw:.1f} ms** |
-
-    {_tc / _tw:.1f}× faster, for {196 / 27:.1f}× fewer steps: each step now does 14 cells' work in one matmul,
-    which the GPU barely notices. That is Voigtlaender's 2016 speedup in miniature, and also its limit: a
-    convolution layer is *one* step, however large the image.
+    | order | sequential steps | this run{_col}
+    |---|---|---|{_sep}
+    | cell by cell (a scan of rows of scans of cells) | 196 | {1000 * _tc:.1f} ms |{_c1}
+    | diagonal wavefront (your `mdrnn_sweep`) | 27 | **{1000 * _tw:.1f} ms** |{_c2}
+    {_note}
+    {_speed}× faster, for {196 / 27:.1f}× fewer steps: each step now does 14 cells' work in one matmul,
+    which the GPU barely notices. That is Voigtlaender's 2016 speedup in miniature, and also its limit:
+    a convolution layer is *one* step, however large the image.
     """)
     else:
         _out = _a.view(mo)
