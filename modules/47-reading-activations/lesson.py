@@ -851,6 +851,79 @@ def _(map_r, mo, textwrap):
 
 @app.cell
 def _(mo):
+    mo.md(r"""
+    ## 7 · The whole model, running
+
+    Every section so far looked at one site at a time: one layer's stream, one feature, one direction.
+    [jaxprobe](https://github.com/joebarbere/jaxprobe)'s `viz` puts them back together. `viz.structure` reads the
+    architecture from the code itself, `learnjax/llama.py`, by tracing it to a jaxpr: every weight matmul (named
+    after its weight), the norms, attention's two matmuls, the residual merges and the taps, with what happens
+    between them (rotary, softmax, SiLU) written on the edges. `viz.generate` then lets the model write, records
+    the whole run, and plays it back token by token, with the logit lens of section 1 as a column on the right.
+
+    It takes a few seconds: generation is jitted, and the recording runs the program once more, op by op, keeping
+    a summary of every block at every layer.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    viz_prompt = mo.ui.text(value="The capital of France is Paris. The capital of Germany is", label="prompt",
+                            full_width=True)
+    viz_new = mo.ui.slider(4, 24, value=10, label="new tokens")
+    mo.hstack([viz_prompt, viz_new], widths=[4, 1])
+    return viz_new, viz_prompt
+
+
+@app.cell
+def _(M, cfg, jnp, mo, params, tok, viz_new, viz_prompt):
+    import jaxprobe as _jp
+    from jaxprobe import lens as _lens
+    from learnjax import llama as _llama
+
+    _ids = jnp.asarray([tok.encode(viz_prompt.value or "Hello").ids], jnp.int32)
+    _U = _lens.rms_unembed(params["final_norm"], params["embed"].T, eps=cfg.norm_eps)
+    viz_st = _jp.viz.generate(lambda p, t: _llama.forward(p, t, cfg)[0], params, _ids, viz_new.value,
+                              decode=lambda i: tok.decode([i]), unembed=_U, name="SmolLM2-135M")
+    _page = _jp.viz.to_html(M.RUNS / "viz_generate.html", viz_st)
+    mo.vstack([mo.iframe(_page.read_text(), height="760px"),
+               mo.md(f"*Also saved as `{_page.relative_to(M.RUNS.parent.parent)}`: open it full-screen in a browser.*")])
+    return (viz_st,)
+
+
+@app.cell
+def _(mo, np, viz_st):
+    import base64 as _b64
+
+    _a = viz_st["activity"]
+    _p = _a["prompt_len"] - 1
+    _lens = [c[0][0] for c in _a["lens"]["top"][_p]]
+    _first = next(i for i, t in enumerate(_lens) if t == _lens[-1])
+    (_e,) = [v for v in _a["nodes"].values() if "attn" in v]
+    _L, _H, _T, _S = _e["attn_shape"]
+    _att = np.frombuffer(_b64.b64decode(_e["attn"]), np.uint8).reshape(_L, _H, _T, _S) / 255
+    _sink = _att[:, :, 1:, 0].mean(-1) > 0.5          # a head that puts most of its weight on the first token
+    mo.md(f"""
+    **What to look at.** Press play, or click a generated token (underlined) to jump to the moment it was chosen.
+
+    * **The lens column** is section 1's table for every position at once. For the first new token,
+      `{_a['tokens'][_p + 1]!r}`, the lens first lands on the model's answer at {_a['lens']['layers'][_first]}
+      of {len(_lens) - 1}.
+    * **Click `w_down`** (the MLP's output matmul) and read its layer × position heatmap on the log scale: the
+      dark cells in the first column are section 1's massive activations, written by the MLP into the first
+      token. Untick *log scale* and almost everything else disappears next to them.
+    * **Click `pattern`** for the attention heads at the current layer. In this run {_sink.sum()} of
+      {_L * _H} layer-heads ({_sink.mean():.0%}) put more than half their weight on the first token, the
+      attention sinks of Module 44, and {int(_sink[:2].sum())} of them in the first two layers: the sinks
+      appear only once the massive activations do, which is no coincidence.
+    * **Click a residual merge** (`+`): the panel says how much that branch adds to the stream it joins.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
     quiz = mo.ui.radio(
         options={"Every SAE feature corresponds to one concept the model uses, so the SAE is an exact "
                  "description of the model": "a",
