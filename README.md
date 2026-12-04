@@ -22,6 +22,9 @@ make progress       # the syllabus, with ✓ for modules whose exercises pass
 make help           # everything else
 ```
 
+The notebooks open in dark mode: marimo's theme is set in `pyproject.toml` (`[tool.marimo.display]`; change it
+per user in marimo's settings), and plots use the dark book's style. `make up PLOTS=light` gives light plots.
+
 Python packages are installed with [uv](https://docs.astral.sh/uv/) from lockfiles
 (`containers/requirements*.lock`). Every package each image adds is pinned there, resolved inside the ROCm
 base image so the base's JAX and ROCm wheels never move. To change a dependency, edit

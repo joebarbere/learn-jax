@@ -27,3 +27,6 @@ extend-exclude = ["modules/*/lesson.py", "modules/*/torch_compare.py", "tools/ro
 
 [tool.ruff.lint.isort]
 known-third-party = ["markdown"]  # the PyPI package, not the gitignored markdown/ output folder
+
+[tool.marimo.display]
+theme = "dark"  # matches jaxprobe's pages (module 47 embeds one); switch per user in marimo's settings

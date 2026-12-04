@@ -1,4 +1,5 @@
-# Dark theme for the dark edition of the book (tools/book/render.sh sets MATPLOTLIBRC to this file).
+# Dark theme for the dark edition of the book (tools/book/render.sh sets MATPLOTLIBRC to this file), and for the
+# notebooks by default (make up / lesson / read pass it too; PLOTS=light picks light.matplotlibrc).
 # Background matches the dark page (--bg-plot in tools/book/book.css) so plots sit flush on the page.
 figure.facecolor: 1b1f27
 axes.facecolor: 1b1f27

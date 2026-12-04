@@ -4,6 +4,10 @@
 NETWORK ?= $(shell podman network exists learn-jax-net 2>/dev/null && echo learn-jax-net)
 RUN  := NETWORK=$(NETWORK) containers/run.sh
 PORT ?= 2718
+# Plot style in the notebooks: dark (the default, to match marimo's dark theme in pyproject.toml) or light.
+# Both are the book's own styles, so a lesson's plots look the same here as in that edition of the book.
+PLOTS ?= dark
+NB := DETACH=1 NAME=learn-jax PORT=$(PORT) MATPLOTLIBRC=/course/tools/book/$(PLOTS).matplotlibrc
 N    ?= 00
 MOD   = $(shell ls -d modules/$(N)-* 2>/dev/null | head -1)
 
@@ -21,7 +25,7 @@ build-torch: ## Build the PyTorch side-by-side image
 
 up: ## Start marimo on http://127.0.0.1:$(PORT) in the background (then: make url)
 	-@podman rm -f learn-jax >/dev/null 2>&1
-	DETACH=1 NAME=learn-jax PORT=$(PORT) $(RUN) marimo edit modules --headless --host 0.0.0.0 --port $(PORT)
+	$(NB) $(RUN) marimo edit modules --headless --host 0.0.0.0 --port $(PORT)
 	@sleep 3; $(MAKE) --no-print-directory url
 
 url: ## Print the marimo URL (with access token)
@@ -32,17 +36,17 @@ down: ## Stop marimo
 
 lesson: ## Open one lesson in marimo: make lesson N=03
 	-@podman rm -f learn-jax >/dev/null 2>&1
-	DETACH=1 NAME=learn-jax PORT=$(PORT) $(RUN) marimo edit $(MOD)/lesson.py --headless --host 0.0.0.0 --port $(PORT)
+	$(NB) $(RUN) marimo edit $(MOD)/lesson.py --headless --host 0.0.0.0 --port $(PORT)
 	@sleep 3; $(MAKE) --no-print-directory url
 
 torch-lesson: ## Open a PyTorch side-by-side notebook: make torch-lesson N=10
 	-@podman rm -f learn-jax >/dev/null 2>&1
-	IMAGE=localhost/learn-jax-torch DETACH=1 NAME=learn-jax PORT=$(PORT) $(RUN) marimo edit $(MOD)/torch_compare.py --headless --host 0.0.0.0 --port $(PORT)
+	IMAGE=localhost/learn-jax-torch $(NB) $(RUN) marimo edit $(MOD)/torch_compare.py --headless --host 0.0.0.0 --port $(PORT)
 	@sleep 3; $(MAKE) --no-print-directory url
 
 read: ## Read one lesson as a read-only app (code hidden, sliders live): make read N=16
 	-@podman rm -f learn-jax >/dev/null 2>&1
-	DETACH=1 NAME=learn-jax PORT=$(PORT) $(RUN) marimo run $(MOD)/lesson.py --headless --host 0.0.0.0 --port $(PORT)
+	$(NB) $(RUN) marimo run $(MOD)/lesson.py --headless --host 0.0.0.0 --port $(PORT)
 	@sleep 3; $(MAKE) --no-print-directory url
 
 BOOK := podman run --rm --security-opt label=disable -v $(CURDIR):/course -w /course -e PYTHONPATH=/course localhost/learn-jax-book
