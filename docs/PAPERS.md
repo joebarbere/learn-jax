@@ -502,6 +502,7 @@ The papers behind each module's ideas, with a line on why each matters. Read a m
 - **[Language Models are Super Mario: Absorbing Abilities from Homologous Models as a Free Lunch](https://arxiv.org/abs/2311.03099)** — Yu et al., 2023. DARE: drop most of a task vector at random and rescale the rest.
 - **[Language Models Can Rewrite Their Own Weights](https://arxiv.org/abs/2611.21885)** — Fan et al., 2026. Qwen3.5-27B edits its own weights without gradients; its best edit is one uniform bias change.
 - **[WeightBench: Evaluating Language Models as Weight-Space Programmers](https://arxiv.org/abs/2611.18553)** — Marasini, Khadka, Rahimi, 2026. 42 read/fix/write tasks: frontier models score about half and can't yet patch an LM.
+- **[TrojanMaxxing: One-shotting VLM Backdoors with Weight-Space Programming](https://arxiv.org/abs/2611.27425)** — Dabholkar, Patel, Polychronakis, Bagchi, 2026. Agents plant backdoors in VLMs by editing under 0.03% of the weights; an auditor spots the low-rank edits.
 
 ### 47 · Reading activations: lenses, sparse autoencoders and steering (2020–2025)
 

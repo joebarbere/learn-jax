@@ -661,6 +661,39 @@ def _(mo):
 
 @app.cell
 def _(mo):
+    mo.md(r"""
+    **The same tool, pointed the other way.** Dabholkar, Patel, Polychronakis and Bagchi
+    ([TrojanMaxxing](https://arxiv.org/abs/2611.27425), November 2026) gave Claude Opus 5.5 and Mythos 5.2 agents
+    the weights of five open vision-language models (Module 43): three content-moderation guards (LlavaGuard-0.5B,
+    QwenGuard-1.2-3B, ShieldGemma-2-4B) and two OCR models (PaliGemma-3B, Qwen2-VL-2B). The task was a
+    **backdoor**: a change to an image, invisible to a person, that makes the guard answer "Safe" or the OCR model
+    read out text the attacker chose. As above, no gradient steps.
+
+    * Attack success was 93–100% on content moderation and 78–100% on OCR, while keeping up to 99.5% of clean
+      performance, so ordinary benchmarks don't reveal the edit.
+    * The agents edited 0.0003–0.023% of the weights, for $9–30 of API tokens per model.
+    * The circuits are this module's parts: a detector for the trigger in the vision encoder, an attention head
+      that pools it into a flag, and MLP neurons that stay quiet on clean inputs, set to push up the target
+      token. Section 1's hand-set detectors and section 4's rank-one writes, aimed at harm.
+    * Quantizing to 8 or 4 bits, a common defence against backdoors, wasn't reliable: some backdoors survived it,
+      and where one didn't, the edited model broke along with it.
+    * An auditing agent given the weights read-only, with no clean copy and no forward passes, flagged every
+      backdoored model and none of the clean ones. What gave the edits away was the fingerprint of an edit like
+      section 4's: a few layers with norm outliers and low-rank changes among smooth neighbours.
+
+    With the original checkpoint in hand you don't need an agent: subtract. [jaxprobe](https://github.com/joebarbere/jaxprobe)'s
+    `io.diff` lists which tensors changed, which rows and columns, and the rank of each change. On
+    [Takehi et al.'s released checkpoint](https://huggingface.co/RikiyaT/Qwen3.5-0.8B-weight-space-programming),
+    from the two files alone, it finds exactly the edit in the table above: two `down_proj` matrices, 64 columns
+    each, rank 1. Module 50's abliteration is the same kind of edit made on purpose: diffed, its edit of
+    Qwen2.5-1.5B's layer-22 `down_proj` is also rank 1, but spread over 80% of the matrix's entries instead of 64
+    columns. Rank says *what kind* of change it is; which rows and columns say *where*.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
     quiz = mo.ui.radio(
         options={"It finds where the fact is stored by gradient descent over the whole model": "a",
                  "It writes a new output for one key in one MLP matrix, changing that matrix as little as "
