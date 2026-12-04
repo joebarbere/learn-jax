@@ -990,6 +990,30 @@ def _(mo, pos_runs):
 
 @app.cell
 def _(mo):
+    mo.md(r"""
+    **The one scheme missing above, at real size.** The race leaves out GPT-2's **learned absolute** positions
+    (Module 16). The owner's [smallrun](https://github.com/joebarbere/smallrun) project measured exactly that swap
+    on this course's GPU (an RX 7600 XT): GPT-2 small (124M parameters, 1,024-token context, FineWeb), trained for
+    one hour with the same tuned AdamW and data, at nearly the same speed (7,790 vs 7,748 tokens/s). The only
+    change is replacing the learned position table with RoPE (base 10,000, section 2's "rotate-half" pairing). Final
+    validation loss over three seeds each, all within the training length:
+
+    | positions | seed 0 | seed 1 | seed 2 | mean |
+    |---|---|---|---|---|
+    | learned (GPT-2) | 5.406 | 5.417 | 5.396 | 5.406 |
+    | RoPE | 5.124 | 5.130 | 5.142 | **5.132** |
+
+    That's 0.27 nats per token, more than 25 times the spread between seeds, and RoPE led from the first
+    evaluation at 5 minutes. A likely reason: a learned table must work out from data what 1,024 separate
+    position vectors mean, while RoPE builds relative distance into every attention score from step one. With a
+    one-hour budget that head start never runs out. Details are in smallrun's
+    [Phase 1 notes](https://github.com/joebarbere/smallrun/blob/main/experiments/phase1/notes.md).
+    """)
+    return
+
+
+@app.cell
+def _(mo):
     quiz = mo.ui.radio(
         options={
             "It caches a small compressed latent per token instead of per-head keys and values": "a",

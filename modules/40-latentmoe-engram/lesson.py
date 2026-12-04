@@ -806,6 +806,42 @@ def _(mo, suppress):
 @app.cell
 def _(mo):
     mo.md(r"""
+    **What if the table weren't trained at all?** Engram's rows are parameters: each one gets a gradient
+    whenever its n-gram occurs. Youngseong Kim, an independent researcher, asked what happens if a program
+    *counts* them instead
+    ([A Language Model Architecture Whose Initial Weights an LLM Can Write as Code](https://weights-as-code.pages.dev/),
+    a November 2026 preprint, [code and results](https://github.com/Kim-Ai-gpu/wtable-lm)). An LLM (Gemini 4
+    Neon) designed a compiler that turns 31.8B tokens of FineWeb-Edu into frozen sparse tables in 18 channels:
+    the next tokens after the last 1–5 tokens (this module's n-grams), skip-grams, synonym clusters, concept
+    associations, phrase rules and the current document. The tables come to 7.96 GiB, over 97% of the model's
+    stored bytes, and no gradient ever touches them. A Transformer reads them through an Engram block after its
+    fourth layer and a gated fusion with its output logits, and gradient descent trains only that 103M-parameter
+    network.
+
+    * On 10B training tokens, word-level perplexity was 46.4 against 52.1 for the same network without tables
+      (11% lower), which the author estimates is worth making the network about 1.5× larger. Mean zero-shot
+      accuracy on ten tasks rose 1.2 points.
+    * Keeping only the most frequent fraction of table entries, without retraining, perplexity improved with
+      every doubling of the table and hadn't saturated.
+    * New facts go into a separate **edit layer**, not the weights. Each fact is a record: the subject's tokens,
+      the hidden state at the point where the answer should come, and the answer. It fires when the subject is
+      in the last 64 tokens and the hidden state's cosine with the stored one is at least 0.93, then lifts the
+      answer token above the current top logit. Over 10,000 sequential WikiBigEdit edits it answered 99.9% of
+      the edited questions and 97.4% of their paraphrases, left 98.2% of unrelated answers unchanged, and moved
+      perplexity by 0.003%, at 12 ms a fact. Fine-tuning and LoRA recalled at most 36.3% of the edits and pushed
+      perplexity above 1,000. Compare Module 46's ROME, which writes each fact into an MLP matrix: records
+      outside the network are plain data a person can read, change or delete.
+
+    The title oversells the "LLM writes the weights" part: the LLM wrote a counting program, and the counts are
+    statistics, not a network. But it makes this section's question concrete. If a table read by lookup holds
+    the local, phrase-like knowledge, how much of it needs training at all?
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
     ## 10 · Lookups you can prefetch
 
     An expert is chosen by the router *during* the forward pass: you can't know which weights a token needs
