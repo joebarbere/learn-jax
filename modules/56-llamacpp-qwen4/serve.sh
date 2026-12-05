@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Qwen4-35B-A3B (Unsloth's UD-Q4_K_XL GGUF) on llama.cpp's Vulkan server: Module 56's setup.
+#
+#   modules/56-llamacpp-qwen4/serve.sh download          # ~37 GB into learn-jax-cache:/cache/gguf/qwen4 (once)
+#   modules/56-llamacpp-qwen4/serve.sh                   # serve on http://127.0.0.1:8080 in the foreground
+#   modules/56-llamacpp-qwen4/serve.sh --detach [--name N] [--port P] [-- extra llama-server flags]
+#   modules/56-llamacpp-qwen4/serve.sh stop
+#
+# Default flags (the lesson explains each): the engram table (per_layer_token_embd, 10.7 GiB) memory-mapped and
+# read lazily on the CPU; 32k context; every layer on the GPU except the routed experts of the first NCMOE layers
+# (default 41 = all of them), which stay in system RAM; MTP speculative decoding; Qwen's recommended
+# thinking-mode sampling as the server default.
+#
+# Placement is explicit on purpose: --fit (automatic placement) gives up as soon as -ot is set ("tensor_buft_overrides
+# already set by user, abort") and then puts EVERY layer on the GPU, which filled this 16 GB card to 15.7 GB. Lower
+# NCMOE a step at a time and watch VRAM. A watchdog stops the server if VRAM in use passes VRAM_LIMIT_MIB (14000),
+# because this card also drives the display and a full card can hang the desktop.
+# Extra flags after `--` are appended, so later flags override (e.g. `-- -c 131072 --reasoning off`).
+# Run it under the GPU lock (flock /tmp/learn-jax-gpu.lock) when other GPU jobs might start.
+set -euo pipefail
+# BACKEND=vulkan (default, Mesa RADV, 0.9 GB image) or rocm (HIP, needs /dev/kfd, ~23 GB image): the same build.
+case "${BACKEND:-vulkan}" in
+  vulkan) IMAGE="ghcr.io/ggml-org/llama.cpp:server-vulkan-b12973@sha256:985b6e9a41dcf9cfd26f5f685ce44e7f53d6cdf94de975f7f800d64c898a8a31"
+          DEVICES=(--device /dev/dri) ;;
+  rocm)   IMAGE="ghcr.io/ggml-org/llama.cpp:server-rocm-b12973@sha256:ed9cb3e1e9cbcab66c93a513677e7140e873222e0fc6a39d94ef7bea92a92a6c"
+          DEVICES=(--device /dev/kfd --device /dev/dri) ;;
+  *) echo "BACKEND must be vulkan or rocm" >&2; exit 2 ;;
+esac
+REPO=unsloth/Qwen4-35B-A3B-GGUF
+QUANT=UD-Q4_K_XL
+D=/cache/gguf/qwen4
+MODEL=$D/$QUANT/Qwen4-35B-A3B-$QUANT-00001-of-00002.gguf
+here="$(cd "$(dirname "$0")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
+
+name=learn-jax-qwen4; port=8080; detach=0
+case "${1:-}" in
+  download)
+    exec "$repo/containers/run.sh" python -c "
+from huggingface_hub import snapshot_download
+print(snapshot_download('$REPO', allow_patterns=['$QUANT/*', 'mmproj-BF16.gguf', 'README.md', 'LICENSE'], local_dir='$D'))" ;;
+  stop) podman rm -f "$name" >/dev/null 2>&1 && echo stopped || echo "not running"; exit 0 ;;
+esac
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --detach) detach=1 ;;
+    --name) name="$2"; shift ;;
+    --port) port="$2"; shift ;;
+    --) shift; break ;;
+    *) echo "unknown option $1 (extra llama-server flags go after --)" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+off=$(tail -1 /sys/class/drm/card1/device/pp_od_clk_voltage)
+[[ "$off" == "-100mV" ]] || { echo "ABORT: GPU undervolt offset is $off, not -100mV (reapply it first)" >&2; exit 2; }
+
+run=(podman run --rm --name "$name" "${DEVICES[@]}" --security-opt label=disable --group-add keep-groups
+     -p "127.0.0.1:${port}:8080" -v learn-jax-cache:/cache:ro)
+[ "$detach" = 1 ] && run+=(-d)
+# MTP=0 turns speculative decoding off (a later --spec-type flag does not reliably override it)
+SPEC=(--spec-type draft-mtp --spec-draft-n-max 2); [ "${MTP:-1}" = 0 ] && SPEC=()
+podman rm -f "$name" >/dev/null 2>&1 || true
+# watchdog: poll VRAM every 0.5 s while the container exists; kill it above the limit
+( limit=${VRAM_LIMIT_MIB:-14000}; sleep 2
+  while podman container exists "$name" 2>/dev/null; do
+    used=$(( $(cat /sys/class/drm/card1/device/mem_info_vram_used) / 1048576 ))
+    if (( used > limit )); then
+      echo "serve.sh watchdog: VRAM ${used} MiB > ${limit} MiB, stopping $name" >&2
+      podman rm -f -t 0 "$name" >/dev/null 2>&1; break
+    fi
+    sleep 0.5
+  done ) </dev/null >/dev/null 2>>"${TMPDIR:-/tmp}/serve-qwen4-watchdog.log" &
+"${run[@]}" "$IMAGE" --host 0.0.0.0 --port 8080 \
+  -m "$MODEL" --mmproj "$D/mmproj-BF16.gguf" --alias qwen4-35b-a3b --jinja --metrics \
+  --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU \
+  -c "${CTX:-32768}" --fit off -ngl 999 --n-cpu-moe "${NCMOE:-41}" \
+  "${SPEC[@]}" \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
+  "$@"

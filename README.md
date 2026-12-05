@@ -193,6 +193,10 @@ it's first taught; `make rosetta-browse` opens them all in one notebook, and the
 | 50 | Uncensored models: removing refusals from the data and from the weights (2023–2024) | ✅ |
 | 52 | Predicting in embedding space: JEPA, and models that decide (2022–2026) | ✅ |
 | 53 | Changing the picture, not the network: saliency, adversarial examples, DeepDream and style transfer (2013–2016) | ✅ |
+| 54 | Your own architecture in llama.cpp: converter, C++ graph, and proof it matches JAX | ✅ |
+| 55 | Qwen4's anatomy: hybrid attention, hyper-connections, engram and experts in one model (2024–2026) | ✅ |
+| 56 | llama.cpp in depth: serving a 36 GB mixture of experts on a 16 GB card, measured | ✅ |
+| 57 | Unsloth: faster fine-tuning and dynamic quantization, measured against PEFT | ✅ |
 
 ✅ = written and verified. Part 10 retells the field's history by rebuilding its milestones; each module says which earlier module to take first.
 

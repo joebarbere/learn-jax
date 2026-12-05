@@ -74,6 +74,10 @@ MODULES = [
      12),
     (52, "52-jepa", "Predicting in embedding space: JEPA, and models that decide (2022–2026)", 12),
     (53, "53-style-transfer", "Changing the picture, not the network: saliency, adversarial examples, DeepDream and style transfer (2013–2016)", 10),
+    (54, "54-llamacpp-arch", "Your own architecture in llama.cpp: converter, C++ graph, and proof it matches JAX", 9),
+    (55, "55-qwen4-anatomy", "Qwen4's anatomy: hybrid attention, hyper-connections, engram and experts in one model (2024–2026)", 12),
+    (56, "56-llamacpp-qwen4", "llama.cpp in depth: serving a 36 GB mixture of experts on a 16 GB card, measured", 9),
+    (57, "57-unsloth", "Unsloth: faster fine-tuning and dynamic quantization, measured against PEFT", 9),
 ]
 
 

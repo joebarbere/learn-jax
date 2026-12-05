@@ -14,3 +14,5 @@ infra/aws/terraform.tfvars
 markdown/
 site/
 .venv/
+# Unsloth writes its compiled kernels next to the working directory (module 57)
+unsloth_compiled_cache/

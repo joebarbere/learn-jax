@@ -1,0 +1,299 @@
+diff --git a/gguf-py/gguf/constants.py b/gguf-py/gguf/constants.py
+index 16ee0e6..c9c9193 100644
+--- a/gguf-py/gguf/constants.py
++++ b/gguf-py/gguf/constants.py
+@@ -146,6 +146,7 @@ class Keys:
+         ROUTER_LOGIT_SOFTCAPPING          = "{arch}.router_logit_softcapping"
+         ROUTER_HIDDEN_SIZE                = "{arch}.router_hidden_size"
+         FINAL_LOGIT_SOFTCAPPING           = "{arch}.final_logit_softcapping"
++        VALUE_EMBD_SCALE                  = "{arch}.value_embd_scale"
+         FINAL_LOGIT_SIGMOID_CAPPING       = "{arch}.final_logit_sigmoid_capping"
+         SWIN_NORM                         = "{arch}.swin_norm"
+         RESCALE_EVERY_N_LAYERS            = "{arch}.rescale_every_n_layers"
+@@ -692,6 +693,7 @@ class MODEL_ARCH(IntEnum):
+     DBRX             = auto()
+     OLMO             = auto()
+     OLMO2            = auto()
++    SPEEDGPT         = auto()  # learn-jax module 54
+     OLMOE            = auto()
+     MUSE_GLIMMER     = auto()
+     MUSE_SPARK       = auto()
+@@ -1726,6 +1728,7 @@ MODEL_ARCH_NAMES: dict[MODEL_ARCH, str] = {
+     MODEL_ARCH.DBRX:             "dbrx",
+     MODEL_ARCH.OLMO:             "olmo",
+     MODEL_ARCH.OLMO2:            "olmo2",
++    MODEL_ARCH.SPEEDGPT:         "speedgpt",
+     MODEL_ARCH.OLMOE:            "olmoe",
+     MODEL_ARCH.MUSE_GLIMMER:     "muse-glimmer",
+     MODEL_ARCH.MUSE_SPARK:       "muse-spark",
+@@ -4730,6 +4733,22 @@ MODEL_TENSORS: dict[MODEL_ARCH, list[MODEL_TENSOR]] = {
+         MODEL_TENSOR.FFN_DOWN,
+         MODEL_TENSOR.FFN_UP,
+     ],
++    MODEL_ARCH.SPEEDGPT: [
++        MODEL_TENSOR.TOKEN_EMBD,
++        MODEL_TENSOR.VALUE_EMBD,
++        MODEL_TENSOR.OUTPUT_NORM,
++        MODEL_TENSOR.OUTPUT,
++        MODEL_TENSOR.ATTN_NORM,
++        MODEL_TENSOR.ATTN_Q,
++        MODEL_TENSOR.ATTN_K,
++        MODEL_TENSOR.ATTN_V,
++        MODEL_TENSOR.ATTN_OUT,
++        MODEL_TENSOR.ATTN_Q_NORM,
++        MODEL_TENSOR.ATTN_K_NORM,
++        MODEL_TENSOR.FFN_NORM,
++        MODEL_TENSOR.FFN_UP,
++        MODEL_TENSOR.FFN_DOWN,
++    ],
+     MODEL_ARCH.SEED_OSS: [
+         MODEL_TENSOR.TOKEN_EMBD,
+         MODEL_TENSOR.ATTN_NORM,
+diff --git a/gguf-py/gguf/gguf_writer.py b/gguf-py/gguf/gguf_writer.py
+index ba7e4c7..78a485b 100644
+--- a/gguf-py/gguf/gguf_writer.py
++++ b/gguf-py/gguf/gguf_writer.py
+@@ -898,6 +898,9 @@ class GGUFWriter:
+     def add_final_logit_softcapping(self, value: float) -> None:
+         self.add_float32(Keys.LLM.FINAL_LOGIT_SOFTCAPPING.format(arch=self.arch), value)
+ 
++    def add_value_embd_scale(self, values: Sequence[float]) -> None:
++        self.add_array(Keys.LLM.VALUE_EMBD_SCALE.format(arch=self.arch), values)
++
+     def add_final_logit_sigmoid_capping(self, scale: float, shift: float, temperature: float) -> None:
+         self.add_array(Keys.LLM.FINAL_LOGIT_SIGMOID_CAPPING.format(arch=self.arch), [scale, shift, temperature])
+ 
+diff --git a/src/llama-arch.cpp b/src/llama-arch.cpp
+index 7ce297e..d99592c 100644
+--- a/src/llama-arch.cpp
++++ b/src/llama-arch.cpp
+@@ -192,6 +192,7 @@ static const std::map<llm_arch, const char *> LLM_ARCH_NAMES = {
+     { LLM_ARCH_INKLING2,         "inkling2"         },
+     { LLM_ARCH_INKLING2_LOOP,    "inkling2_loop"    },
+     { LLM_ARCH_DOMYN_EDGE,       "domynedge"        },
++    { LLM_ARCH_SPEEDGPT,         "speedgpt"         },
+     { LLM_ARCH_UNKNOWN,          "(unknown)"        },
+ };
+ 
+@@ -272,6 +273,7 @@ static const std::map<llm_kv, const char *> LLM_KV_NAMES = {
+     { LLM_KV_ROUTER_LOGIT_SOFTCAPPING,          "%s.router_logit_softcapping"          },
+     { LLM_KV_ROUTER_HIDDEN_SIZE,                "%s.router_hidden_size"                },
+     { LLM_KV_FINAL_LOGIT_SOFTCAPPING,           "%s.final_logit_softcapping"           },
++    { LLM_KV_VALUE_EMBD_SCALE,                  "%s.value_embd_scale"                  },
+     { LLM_KV_FINAL_LOGIT_SIGMOID_CAPPING,       "%s.final_logit_sigmoid_capping"       },
+     { LLM_KV_SWIN_NORM,                         "%s.swin_norm"                         },
+     { LLM_KV_RESCALE_EVERY_N_LAYERS,            "%s.rescale_every_n_layers"            },
+@@ -1579,6 +1581,7 @@ bool llm_arch_supports_mixed_batch(const llm_arch & arch) {
+         case LLM_ARCH_LIMITE:
+         case LLM_ARCH_INKLING2:
+         case LLM_ARCH_INKLING2_LOOP:
++        case LLM_ARCH_SPEEDGPT:
+             return false;
+         default:
+             return true;
+diff --git a/src/llama-arch.h b/src/llama-arch.h
+index 9e7eb99..9445615 100644
+--- a/src/llama-arch.h
++++ b/src/llama-arch.h
+@@ -196,6 +196,7 @@ enum llm_arch {
+     LLM_ARCH_INKLING2,
+     LLM_ARCH_INKLING2_LOOP,
+     LLM_ARCH_DOMYN_EDGE,
++    LLM_ARCH_SPEEDGPT, // learn-jax module 54
+     LLM_ARCH_UNKNOWN,
+ };
+ 
+@@ -276,6 +277,7 @@ enum llm_kv {
+     LLM_KV_ROUTER_LOGIT_SOFTCAPPING,
+     LLM_KV_ROUTER_HIDDEN_SIZE,
+     LLM_KV_FINAL_LOGIT_SOFTCAPPING,
++    LLM_KV_VALUE_EMBD_SCALE,
+     LLM_KV_FINAL_LOGIT_SIGMOID_CAPPING,
+     LLM_KV_SWIN_NORM,
+     LLM_KV_RESCALE_EVERY_N_LAYERS,
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index 4de6e71..f50f094 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -197,6 +197,8 @@ static llama_model * llama_model_mapping(llm_arch arch, const llama_model_params
+             return new llama_model_olmo(params);
+         case LLM_ARCH_OLMO2:
+             return new llama_model_olmo2(params);
++        case LLM_ARCH_SPEEDGPT:
++            return new llama_model_speedgpt(params);
+         case LLM_ARCH_OLMOE:
+             return new llama_model_olmoe(params);
+         case LLM_ARCH_MUSE_GLIMMER:
+@@ -3902,6 +3904,7 @@ llama_rope_type llama_model_rope_type(const llama_model * model) {
+         case LLM_ARCH_RND1:
+         case LLM_ARCH_RICURSIVE:
+         case LLM_ARCH_OLMO2:
++        case LLM_ARCH_SPEEDGPT:
+         case LLM_ARCH_OLMOE:
+         case LLM_ARCH_PHI2:
+         case LLM_ARCH_PHI3:
+diff --git a/src/models/models.h b/src/models/models.h
+index ebb1f21..d135069 100644
+--- a/src/models/models.h
++++ b/src/models/models.h
+@@ -1196,6 +1196,22 @@ struct llama_model_olmo2 : public llama_model_base {
+     std::unique_ptr<llm_graph_context> build_arch_graph(const llm_graph_params & params) const override;
+ };
+ 
++// learn-jax module 54: RoPE + QK-norm + ReLU^2 + value embeddings + logit soft-capping
++struct llama_model_speedgpt : public llama_model_base {
++    llama_model_speedgpt(const struct llama_model_params & params) : llama_model_base(params) {}
++    void load_arch_hparams(llama_model_loader & ml) override;
++    void load_arch_tensors(llama_model_loader & ml) override;
++
++    // the value embedding table is llama_model::value_embd (shared with limite); its per-layer scale is ours
++    std::array<float, LLAMA_MAX_LAYERS> value_embd_scale;
++
++    struct graph : public llm_graph_context {
++        graph(const llm_graph_params & params);
++    };
++
++    std::unique_ptr<llm_graph_context> build_arch_graph(const llm_graph_params & params) const override;
++};
++
+ struct llama_model_olmoe : public llama_model_base {
+     llama_model_olmoe(const struct llama_model_params & params) : llama_model_base(params) {}
+     void load_arch_hparams(llama_model_loader & ml) override;
+diff --git a/src/models/speedgpt.cpp b/src/models/speedgpt.cpp
+new file mode 100644
+index 0000000..1ec4cda
+--- /dev/null
++++ b/src/models/speedgpt.cpp
+@@ -0,0 +1,132 @@
++// speedgpt: learn-jax module 54's architecture. A pre-norm transformer with
++//   RoPE (NeoX halves) and RMS-normed queries and keys (per head, with a gain),
++//   a ReLU^2 MLP (no gate),
++//   value embeddings: a second token embedding added to every layer's V, scaled per layer (the table and its
++//     tensor name come from limite, which already has value embeddings; only the per-layer scale is new),
++//   an untied output head with soft-capped logits  c * tanh(logits / c).
++#include "models.h"
++
++void llama_model_speedgpt::load_arch_hparams(llama_model_loader & ml) {
++    ml.get_key(LLM_KV_ATTENTION_LAYERNORM_RMS_EPS, hparams.f_norm_rms_eps);
++    ml.get_key(LLM_KV_FINAL_LOGIT_SOFTCAPPING,     hparams.f_final_logit_softcapping);
++
++    // one float per layer (or a single float for all of them). get_key_or_arr is the loader's per-layer
++    // reader: it checks the array has exactly n_layer entries. (Plain get_arr has no float-array instance.)
++    std::fill(value_embd_scale.begin(), value_embd_scale.end(), 0.0f);
++    ml.get_key_or_arr(LLM_KV_VALUE_EMBD_SCALE, value_embd_scale, hparams.n_layer());
++
++    type = LLM_TYPE_UNKNOWN;
++}
++
++void llama_model_speedgpt::load_arch_tensors(llama_model_loader &) {
++    LLAMA_LOAD_LOCALS;
++
++    tok_embd   = create_tensor(tn(LLM_TENSOR_TOKEN_EMBD, "weight"), {n_embd,       n_vocab}, 0);
++    value_embd = create_tensor(tn(LLM_TENSOR_VALUE_EMBD, "weight"), {n_embd_v_gqa, n_vocab}, 0);
++
++    output_norm = create_tensor(tn(LLM_TENSOR_OUTPUT_NORM, "weight"), {n_embd}, 0);
++    output      = create_tensor(tn(LLM_TENSOR_OUTPUT,      "weight"), {n_embd, n_vocab}, 0);
++
++    for (int i = 0; i < n_layer; ++i) {
++        auto & layer = layers[i];
++
++        layer.attn_norm = create_tensor(tn(LLM_TENSOR_ATTN_NORM, "weight", i), {n_embd}, 0);
++        create_tensor_qkv(layer, i, n_embd, n_embd_head_k * n_head, n_embd_k_gqa, n_embd_v_gqa, 0);
++        layer.wo          = create_tensor(tn(LLM_TENSOR_ATTN_OUT,    "weight", i), {n_embd_head_v * n_head, n_embd}, 0);
++        layer.attn_q_norm = create_tensor(tn(LLM_TENSOR_ATTN_Q_NORM, "weight", i), {n_embd_head_k}, 0);
++        layer.attn_k_norm = create_tensor(tn(LLM_TENSOR_ATTN_K_NORM, "weight", i), {n_embd_head_k}, 0);
++
++        layer.ffn_norm = create_tensor(tn(LLM_TENSOR_FFN_NORM, "weight", i), {n_embd}, 0);
++        layer.ffn_up   = create_tensor(tn(LLM_TENSOR_FFN_UP,   "weight", i), {n_embd, n_ff}, 0);
++        layer.ffn_down = create_tensor(tn(LLM_TENSOR_FFN_DOWN, "weight", i), {n_ff, n_embd}, 0);
++    }
++}
++
++std::unique_ptr<llm_graph_context> llama_model_speedgpt::build_arch_graph(const llm_graph_params & params) const {
++    return std::make_unique<graph>(params);
++}
++
++llama_model_speedgpt::graph::graph(const llm_graph_params & params) : llm_graph_context(params) {
++    const auto & m = static_cast<const llama_model_speedgpt &>(model);
++
++    const int64_t n_embd_head = hparams.n_embd_head_v();
++    GGML_ASSERT(n_embd_head == hparams.n_embd_head_k());
++    GGML_ASSERT(n_embd_head == n_rot);
++
++    ggml_tensor * inpL = build_inp_embd(model.tok_embd);
++
++    // the value embeddings: one lookup by token id, shared by every layer
++    ggml_tensor * ve = ggml_get_rows(ctx0, model.value_embd, res->t_inp_tokens);
++    ve = ggml_reshape_3d(ctx0, ve, n_embd_head, n_head_kv, n_tokens);
++    cb(ve, "value_embd", -1);
++
++    ggml_tensor * inp_pos     = build_inp_pos();
++    auto        * inp_attn    = build_attn_inp_kv();
++    ggml_tensor * inp_out_ids = build_inp_out_ids();
++
++    ggml_tensor * cur;
++    for (int il = 0; il < n_layer; ++il) {
++        ggml_tensor * inpSA = inpL;
++
++        cur = build_norm(inpL, model.layers[il].attn_norm, NULL, LLM_NORM_RMS, il);
++        cb(cur, "attn_norm", il);
++
++        {
++            auto [Qcur, Kcur, Vcur] = build_qkv(model.layers[il], cur, n_embd_head, n_head, n_head_kv, il);
++
++            Qcur = build_norm(Qcur, model.layers[il].attn_q_norm, NULL, LLM_NORM_RMS, il);
++            Kcur = build_norm(Kcur, model.layers[il].attn_k_norm, NULL, LLM_NORM_RMS, il);
++            Qcur = build_rope(Qcur, inp_pos, il);
++            Kcur = build_rope(Kcur, inp_pos, il);
++
++            cb(Qcur, "Qcur_rope", il);
++            cb(Kcur, "Kcur_rope", il);
++            cb(Vcur, "Vcur", il);
++
++            // the new part: V += scale[il] * value_embd[token]
++            Vcur = ggml_add(ctx0, Vcur, ggml_scale(ctx0, ve, m.value_embd_scale[il]));
++            cb(Vcur, "Vcur_ve", il);
++
++            cur = build_attn(inp_attn, model.layers[il].wo, NULL,
++                    Qcur, Kcur, Vcur, nullptr, nullptr, nullptr, 1.0f/sqrtf(float(n_embd_head)), il);
++        }
++        if (il == n_layer - 1 && inp_out_ids) {
++            cur   = ggml_get_rows(ctx0,   cur, inp_out_ids);
++            inpSA = ggml_get_rows(ctx0, inpSA, inp_out_ids);
++        }
++        ggml_tensor * ffn_inp = ggml_add(ctx0, cur, inpSA);
++        cb(ffn_inp, "ffn_inp", il);
++
++        cur = build_norm(ffn_inp, model.layers[il].ffn_norm, NULL, LLM_NORM_RMS, il);
++        cb(cur, "ffn_norm", il);
++
++        cur = build_ffn(cur,
++                model.layers[il].ffn_up,   NULL,
++                NULL,                      NULL,
++                model.layers[il].ffn_down, NULL,
++                NULL,
++                LLM_FFN_RELU_SQR, LLM_FFN_SEQ, il);
++        cb(cur, "ffn_out", il);
++
++        cur = ggml_add(ctx0, cur, ffn_inp);
++        cur = build_cvec(cur, il);
++        cb(cur, "l_out", il);
++
++        inpL = cur;
++    }
++
++    cur = build_norm(inpL, model.output_norm, NULL, LLM_NORM_RMS, -1);
++    cb(cur, "result_norm", -1);
++    res->t_embd = cur;
++
++    cur = build_lora_mm(model.output, cur);
++
++    // soft-cap: c * tanh(logits / c)
++    const float c = hparams.f_final_logit_softcapping;
++    cur = ggml_scale(ctx0, cur, 1.0f / c);
++    cur = ggml_tanh(ctx0, cur);
++    cur = ggml_scale(ctx0, cur, c);
++
++    cb(cur, "result_output", -1);
++    res->t_logits = cur;
++}

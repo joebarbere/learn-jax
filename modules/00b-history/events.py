@@ -336,4 +336,27 @@ EVENTS = [
          "why_it_mattered": "Embedding prediction became a working alternative to generating every pixel or token, "
                             "including for deciding what to do.",
          "module": "52-jepa", "url": "https://arxiv.org/abs/2506.09985"},
+    {"year": 2023, "title": "llama.cpp and GGUF", "who": "Georgi Gerganov and contributors (ggml-org)",
+         "what": "LLaMA inference in plain C/C++ on a laptop CPU, days after the weights leaked; in August 2023 the GGUF "
+              "format put each model's architecture name and hyperparameters next to its weights.",
+         "why_it_mattered": "Running models locally became a matter of downloading one file; new architectures arrive "
+                            "as pull requests that teach llama.cpp their graph.",
+         "module": "54-llamacpp-arch", "url": "https://github.com/ggml-org/llama.cpp"},
+    {"year": 2023, "title": "Unsloth: faster fine-tuning on one GPU", "who": "Daniel and Michael Han",
+         "what": "Hand-written Triton kernels for RoPE, RMSNorm, cross-entropy and the LoRA backward pass, plus "
+              "checkpointing that offloads to RAM; later, quantized models with per-tensor precision.",
+         "why_it_mattered": "QLoRA fine-tuning of 7–9B models on consumer GPUs became routine.",
+         "module": "57-unsloth", "url": "https://github.com/unslothai/unsloth"},
+    {"year": 2025, "title": "Running MoE models bigger than the GPU", "who": "llama.cpp users and maintainers",
+         "what": "Keeping attention and shared weights on the GPU and only the routed experts in system RAM "
+              "(-ot exps=CPU, then --n-cpu-moe) ran DeepSeek, Qwen3 and gpt-oss on gaming cards.",
+         "why_it_mattered": "Mixture-of-experts models became the ones people run at home, and models began shipping "
+                            "parts designed for the split.",
+         "module": "56-llamacpp-qwen4", "url": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md"},
+    {"year": 2026, "title": "Qwen4", "who": "Alibaba (Qwen team)",
+         "what": "A 35B-parameter mixture of experts with 3B active per token combining Gated DeltaNet, block-sparse "
+              "attention, an Engram table, a multi-token-prediction head and four residual streams "
+              "(hyper-connections), small enough to run on a desktop.",
+         "why_it_mattered": "Most of the frontier's 2024–2026 architecture ideas, in one open model.",
+         "module": "55-qwen4-anatomy", "url": "https://huggingface.co/blog/qwen4"},
 ]

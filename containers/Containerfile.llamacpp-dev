@@ -1,0 +1,16 @@
+# A C++ toolchain for building llama.cpp from source (Module 54: adding your own architecture).
+# Same base and Vulkan packages as llama.cpp's own .devops/vulkan.Dockerfile; ccache keeps rebuilds after a
+# one-file edit to seconds. The source tree and build directories live in the learn-jax-cache volume, not here.
+#
+#   make build-llamacpp-dev            (~1 GB)
+#   containers/llamacpp-dev.sh <cmd>   runs <cmd> in it with the repo at /course and the cache at /cache
+FROM docker.io/library/ubuntu:26.04
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential cmake ninja-build ccache git ca-certificates \
+        libssl-dev libvulkan-dev glslc spirv-headers mesa-vulkan-drivers \
+        python3 python3-numpy python3-yaml python3-tqdm python3-requests python3-sentencepiece python3-packaging \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV CCACHE_DIR=/cache/ccache CCACHE_MAXSIZE=5G
+WORKDIR /course

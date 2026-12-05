@@ -2586,6 +2586,51 @@ TERMS: list[Term] = [
          "A web dashboard that reads log files written during training (scalars, histograms, images, embeddings) "
          "and draws every run in a folder side by side, including a 3-D projector for embeddings.",
          "11", ("22", "30"), "Google, 2015"),
+    Term("llama.cpp architecture", ("general.architecture", "llm_arch", "build_arch_graph"),
+         "The name a GGUF file gives its model, and the C++ llama.cpp keeps under that name: which metadata to "
+         "read, which tensors must exist, and a function that builds the compute graph. A file whose name "
+         "llama.cpp doesn't know won't load, however ordinary its tensors.",
+         "54", ("19", "27", "55"), "Gerganov et al., 2023"),
+    Term("eval callback", ("cb_eval", "llama-eval-callback", "DUMP_TENSORS"),
+         "A function llama.cpp's scheduler calls for each tensor it computes, so a program can read "
+         "intermediate results by name. Comparing them with a reference, layer by layer, is how a port's bug "
+         "is located.",
+         "54", ("55",), ""),
+    Term("logit soft-capping", ("soft-capping", "softcap", "final_logit_softcapping"),
+         "Squashing the output logits with c·tanh(x/c): nearly unchanged when small, never beyond ±c. Keeps "
+         "training stable without clipping gradients.",
+         "54", (), "Gemma Team, 2024"),
+    Term("value embeddings", ("value_embd", "value embedding"),
+         "A second token-embedding table whose rows are added to the attention values, so every layer can "
+         "read the raw token's identity directly. A modded-nanogpt speedrun trick.",
+         "54", (), "Jordan et al., 2024"),
+    Term("Q8_0", ("q8_0",),
+         "ggml's 8-bit format: blocks of 32 weights, each stored as one float16 scale and 32 int8 values, "
+         "34 bytes per 32 weights (8.5 bits each). The default when a little quality loss is acceptable.",
+         "54", ("18", "27", "57"), ""),
+    Term("hyper-connections", ("hyper-connection", "hc_mix", "hc_inject", "residual streams"),
+         "Several residual streams instead of one. Each block reads a learned, gated mix of them and writes "
+         "its output back to each with its own learned strength. Qwen4 uses four.",
+         "55", (), "Zhu et al., 2024"),
+    Term("expert offloading", ("n-cpu-moe", "--n-cpu-moe", "cpu-moe", "override-tensor"),
+         "Running a mixture-of-experts model larger than the GPU by keeping the routed experts' weights in "
+         "system RAM (computed by the CPU) and everything every token uses on the GPU. The experts are most of "
+         "the bytes but each token uses few of them.",
+         "56", ("55",), ""),
+    Term("memory-mapped loading", ("mmap", "--load-mode mmap", "lazy-mode"),
+         "Mapping a model file into memory instead of reading it: the operating system pages weights in "
+         "when first touched and keeps them in its page cache, shared between processes and reloads.",
+         "56", (), ""),
+    Term("dynamic quantization (Unsloth)", ("Unsloth Dynamic", "UD-Q4_K_XL", "UD quants"),
+         "Choosing each tensor's precision separately, by how much quantizing it hurts the model: more bits "
+         "for the small parts every token uses, fewer for the large, rarely used experts.",
+         "57", ("56",), "Unsloth, 2024–2025"),
+    Term("QLoRA", ("NF4", "4-bit LoRA"),
+         "Fine-tuning LoRA adapters on a base model frozen in 4-bit (NF4) precision, so a 7–9B model trains on "
+         "a consumer GPU.",
+         "27", ("20", "57"), "Dettmers et al., 2023"),
+    Term("gradient checkpointing", ("activation checkpointing", "use_gradient_checkpointing"),
+         "Not keeping every layer's activations for the backward pass, and recomputing them when needed: "
+         "less memory for more compute. Unsloth's version also moves the kept ones to system RAM.",
+         "57", ("11", "27"), "Chen et al., 2016"),
 ]
-
-

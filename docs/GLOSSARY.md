@@ -1,6 +1,6 @@
 # Glossary
 
-646 terms from the course, each with the module that teaches it and the others where it matters; read a term's module section for the full story.
+657 terms from the course, each with the module that teaches it and the others where it matters; read a term's module section for the full story.
 
 [#](#symbols) · [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [H](#h) · [I](#i) · [J](#j) · [K](#k) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [Q](#q) · [R](#r) · [S](#s) · [T](#t) · [U](#u) · [V](#v) · [W](#w) · [X](#x)
 
@@ -189,6 +189,7 @@
 - **DQN** — Q-learning with a neural network for Q-values, made stable by experience replay and a target network; learned Atari games from pixels. *(Module 34; also 00b.)* Origin: Mnih et al., 2013, 2015.
 - **dropout** — During training, randomly zero a fraction of activations and scale up the rest, so the network can't rely on any one unit. Turned off at inference. *(Module 11.)* Origin: Srivastava et al., 2014.
 - **dtype** — The number format of an array's elements, such as float32, bfloat16 or int32. It sets precision, range and memory per element. *(Module 01; also 06, 08, 10, 23, 32.)*
+- **dynamic quantization (Unsloth)** — Choosing each tensor's precision separately, by how much quantizing it hurts the model: more bits for the small parts every token uses, fewer for the large, rarely used experts. *(Module 57; also 56.)* Origin: Unsloth, 2024–2025.
 
 <a id="e"></a>
 
@@ -207,12 +208,14 @@
 - **entropy** — The average surprise of a distribution, −Σ p log p: how uncertain it is. Measured in bits (log base 2) or nats (natural log). *(Module 04; also 33, 37.)* Origin: Shannon, 1948.
 - **epoch** — One full pass over the training set. *(Module 10; also 09, 11, 12, 29, 33.)*
 - **error node** — In an attribution graph, what a sparse replacement got wrong at one layer and position, kept as a node so the graph still reproduces the model exactly; its share of the influence measures what is unexplained. *(Module 48.)* Origin: Marks et al., 2024.
+- **eval callback** — A function llama.cpp's scheduler calls for each tensor it computes, so a program can read intermediate results by name. Comparing them with a reference, layer by layer, is how a port's bug is located. *(Module 54; also 55.)*
 - **evaluator-optimizer** — A workflow in which one call proposes an answer and another critiques it, repeating until the critic is satisfied. *(Module 39.)* Origin: Anthropic, 2024; Shinn et al., 2023.
 - **exact match** — Scoring a generated answer as right only if it equals the reference after normalization. *(Module 21; also 20.)*
 - **expectation** — The probability-weighted average of a random variable: its long-run mean. *(Module 04.)*
 - **expected calibration error** — How far a classifier's confidence is from how often it is right: bin predictions by confidence, compare each bin's accuracy with its average confidence, and average the gaps weighted by bin size. 0 means "90% sure" is right 90% of the time. *(Module 52.)* Origin: Naeini et al., 2015; Guo et al., 2017.
 - **experience replay** — Storing past transitions and training on random samples of them, which breaks correlations between consecutive steps and reuses data. *(Module 34.)* Origin: Lin, 1992; Mnih et al., 2015.
 - **experience replay** — Mix examples from earlier tasks into each new training batch, so the old tasks keep being practised. *(Module 49; also 34.)* Origin: Lin, 1992; McClelland et al., 1995.
+- **expert offloading** — Running a mixture-of-experts model larger than the GPU by keeping the routed experts' weights in system RAM (computed by the CPU) and everything every token uses on the GPU. The experts are most of the bytes but each token uses few of them. *(Module 56; also 55.)*
 - **expert parallelism** — Placing different MoE experts on different devices and using all-to-all to send each token to its experts' devices. *(Module 24; also 40.)*
 - **expert system** — AI built from hand-written if-then rules elicited from human experts. Commercially popular in the 1980s, they were brittle outside their rules, which helped bring on the second AI winter. *(Module 00b.)*
 - **explicit sharding** — JAX mode in which an array's sharding is part of its type and visible at trace time, so ambiguous cases are errors rather than compiler guesses. *(Module 24.)*
@@ -267,6 +270,7 @@
 - **GPT** — A decoder-only transformer trained on next-token prediction. GPT-2 (2019) is the template the course's model follows. *(Module 16; also 13, 21, 25, 27, 32.)* Origin: Radford et al., 2018, 2019.
 - **gradient** — The vector of all partial derivatives of a scalar loss with respect to the parameters. It points in the direction of steepest increase, so training steps the other way. *(Module 03; also 05, 07, 11, 20, 31.)*
 - **gradient accumulation** — Summing gradients over several micro-batches before one optimizer step: a larger effective batch without more memory, and fewer all-reduces per token. *(Module 25.)*
+- **gradient checkpointing** — Not keeping every layer's activations for the backward pass, and recomputing them when needed: less memory for more compute. Unsloth's version also moves the kept ones to system RAM. *(Module 57; also 11, 27.)* Origin: Chen et al., 2016.
 - **gradient clipping** — If the gradient's overall norm exceeds a threshold, scale it down to the threshold. Prevents one bad batch from wrecking the weights. *(Module 05; also 02, 07, 11, 16.)*
 - **gradient descent** — Repeatedly step the parameters a small amount against the gradient: θ ← θ − η·∇L. *(Module 05; also 09, 14.)* Origin: Cauchy, 1847.
 - **Gram matrix** — For a layer's feature maps, the average over positions of every channel times every other channel: which features occur together, with where they occur thrown away. Style transfer uses it as the 'style' of an image. *(Module 53.)* Origin: Gatys, Ecker & Bethge, 2015.
@@ -302,6 +306,7 @@
 - **Hugging Face** — The main hub for open models and datasets, and the `transformers` library that loads them. *(Module 27; also 13, 18, 26, 35.)*
 - **hybrid model** — An architecture interleaving attention layers with SSM (Mamba) layers to get most of attention's recall at a fraction of its cost; Jamba is one. *(Module 36; also 40, 41.)* Origin: Lieber et al., 2024 (Jamba).
 - **hybrid search** — Combining keyword (BM25) and dense retrieval results, which usually beats either alone. *(Module 38.)*
+- **hyper-connections** — Several residual streams instead of one. Each block reads a learned, gated mix of them and writes its output back to each with its own learned strength. Qwen4 uses four. *(Module 55.)* Origin: Zhu et al., 2024.
 - **hyperparameter** — A setting chosen by you rather than learned: learning rate, batch size, depth, weight decay. *(Module 09.)*
 
 <a id="i"></a>
@@ -381,6 +386,7 @@
 - **linearly separable** — Two classes that a single straight line (or hyperplane) can separate. XOR is not. *(Module 29.)*
 - **Llama** — Meta's family of open-weight LLMs; their architecture (RMSNorm, RoPE, SwiGLU, GQA) became the standard modern recipe. *(Module 17.)* Origin: Touvron et al., 2023.
 - **llama.cpp** — A C/C++ LLM inference engine that runs GGUF models on CPUs and GPUs (via ROCm/HIP or Vulkan) and serves an OpenAI-compatible API. *(Module 19; also 18, 21, 27, 39.)*
+- **llama.cpp architecture** — The name a GGUF file gives its model, and the C++ llama.cpp keeps under that name: which metadata to read, which tensors must exist, and a function that builds the compute graph. A file whose name llama.cpp doesn't know won't load, however ordinary its tensors. *(Module 54; also 19, 27, 55.)* Origin: Gerganov et al., 2023.
 - **LLM-as-judge** — Using a language model to grade other models' outputs. Cheap and scalable, but biased (e.g. position bias) and must be checked. *(Module 21; also 38.)* Origin: Zheng et al., 2023.
 - **LM Studio** — A desktop app and server for running local LLMs (via llama.cpp engines), with OpenAI-, Anthropic-compatible and native APIs. *(Module 27; also 26, 38, 39.)*
 - **load balancing** — Keeping MoE experts evenly used. Classic MoE adds an auxiliary loss; DeepSeek-V3 instead nudges a per-expert bias in the router after each step (aux-loss-free). *(Module 17; also 40.)* Origin: DeepSeek-AI, 2024 (V3).
@@ -390,6 +396,7 @@
 - **logit** — An unnormalized score, one per class or token, that softmax turns into probabilities. Logits are log-probabilities up to a shared constant. *(Module 04; also 09, 11, 14, 18, 27.)*
 - **logit difference** — logit(right answer) − logit(wrong answer): a behaviour metric that is linear in the final residual stream, unlike probabilities, so patching effects add up. *(Module 48.)* Origin: Zhang & Nanda, 2023.
 - **logit lens** — Decode a middle layer's residual stream with the model's own final norm and output head, to see what it would predict if it stopped there. The tuned lens first applies a learned affine map per layer. *(Module 47.)* Origin: nostalgebraist, 2020; Belrose et al., 2023.
+- **logit soft-capping** — Squashing the output logits with c·tanh(x/c): nearly unchanged when small, never beyond ±c. Keeps training stable without clipping gradients. *(Module 54.)* Origin: Gemma Team, 2024.
 - **long-term memory** — Information an agent stores across sessions and retrieves when relevant, often with RAG over past episodes. *(Module 39.)*
 - **LoRA** — Fine-tuning by freezing the base weights W and learning a low-rank update B·A (rank r) added to them, scaled by α/r. B starts at zero, so training starts from the base model, and only a tiny adapter is trained and shipped. *(Module 20; also 02, 26, 27, 35.)* Origin: Hu et al., 2021.
 - **loss** — A single number measuring how wrong the model is on data; training adjusts parameters to make it small. *(Module 05; also 04, 10, 11, 14, 16.)*
@@ -418,6 +425,7 @@
 - **memory bandwidth** — How fast the GPU can read and write its memory, 288 GB/s on the RX 7600 XT. Sets the speed limit for memory-bound work. *(Module 18; also 06.)*
 - **memory profile** — Measurements of how much GPU memory is live and at peak, used to see the effect of donation and precision. *(Module 22.)*
 - **memory-bandwidth-bound** — When time is set by bytes moved from GPU memory, not arithmetic. Single-sequence decoding is, so its speed ≈ bandwidth ÷ model size. *(Module 18; also 19, 22.)*
+- **memory-mapped loading** — Mapping a model file into memory instead of reading it: the operating system pages weights in when first touched and keeps them in its page cache, shared between processes and reloads. *(Module 56.)*
 - **merge** — One BPE rule, "replace pair (a, b) with new token c", learned in frequency order. *(Module 13.)*
 - **merging** — Folding a LoRA update into the base weights (W + scale·B·A) so inference needs no extra computation. *(Module 20; also 27.)*
 - **mesh** — A grid of devices with named axes (e.g. 'data', 'model') that sharding specs refer to. *(Module 24; also 25.)*
@@ -555,7 +563,9 @@
 
 - **Q-learning** — Learn Q-values by nudging each estimate toward reward + discounted best next Q, from experience, without a model of the environment. *(Module 34.)* Origin: Watkins, 1989.
 - **Q-value** — The expected return of taking a given action in a given state, then acting well. *(Module 34.)*
+- **Q8_0** — ggml's 8-bit format: blocks of 32 weights, each stored as one float16 scale and 32 int8 values, 34 bytes per 32 weights (8.5 bits each). The default when a little quality loss is acceptable. *(Module 54; also 18, 27, 57.)*
 - **QK-Norm** — Normalizing queries and keys before their dot product, which keeps attention logits from blowing up and stabilizes training. *(Module 00b.)* Origin: Henry et al., 2020.
+- **QLoRA** — Fine-tuning LoRA adapters on a base model frozen in 4-bit (NF4) precision, so a 7–9B model trains on a consumer GPU. *(Module 27; also 20, 57.)* Origin: Dettmers et al., 2023.
 - **quadratic cost** — Attention compares every pair of positions, so compute and the score matrix grow with the square of the sequence length. *(Module 15.)*
 - **quantization** — Storing weights in fewer bits (int8, int4) with a scale per group or channel. Smaller models load faster and decoding speeds up, at a small accuracy cost. *(Module 18; also 01, 19, 27.)*
 - **query likelihood** — Ranking documents by the probability a language model would generate the query from them. *(Module 38.)* Origin: Ponte & Croft, 1998.
@@ -731,6 +741,7 @@
 ## V
 
 - **VAE** — An autoencoder whose encoder outputs a Gaussian over latents; trained on the ELBO, so the latent space is smooth enough to sample new data from. *(Module 33.)* Origin: Kingma & Welling, 2013.
+- **value embeddings** — A second token-embedding table whose rows are added to the attention values, so every layer can read the raw token's identity directly. A modded-nanogpt speedrun trick. *(Module 54.)* Origin: Jordan et al., 2024.
 - **value function** — The expected return from a state under a policy. AlphaZero's network predicts it to judge positions. *(Module 34; also 17.)*
 - **vanishing gradients** — Gradients shrinking (or growing) exponentially as they are multiplied back through many layers or time steps, so early layers stop learning (or blow up). *(Module 31.)* Origin: Hochreiter, 1991; Bengio et al., 1994.
 - **variance** — The expected squared distance of a random variable from its mean: how spread out it is. The standard deviation is its square root. *(Module 04; also 10, 11, 15, 33.)*

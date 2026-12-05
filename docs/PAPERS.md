@@ -577,6 +577,40 @@ The papers behind each module's ideas, with a line on why each matters. Read a m
 - **[A Neural Algorithm of Artistic Style](https://arxiv.org/abs/1508.06576)** — Gatys, Ecker, Bethge, 2015. Content as deep features, style as Gram matrices of features, and an image optimised to match both.
 - **[Perceptual Losses for Real-Time Style Transfer and Super-Resolution](https://arxiv.org/abs/1603.08155)** — Johnson, Alahi, Fei-Fei, 2016. Train a network once with Gatys's loss, then stylise in one forward pass.
 
+## Part 9 — Using your models
+
+### 54 · Your own architecture in llama.cpp: converter, C++ graph, and proof it matches JAX
+
+- **[llama.cpp: LLM inference in C/C++](https://github.com/ggml-org/llama.cpp)** — Gerganov et al., 2023. The project section 5 patches; docs/development/HOWTO-add-model.md is the guide it follows.
+- **[GGUF file format specification](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)** — ggml-org, 2023. Header, typed metadata, tensor infos, alignment: everything convert.py writes.
+- **[RoFormer: Enhanced Transformer with Rotary Position Embedding](https://arxiv.org/abs/2104.09864)** — Su et al., 2021. RoPE, and the pairing of dimensions that NEOX and NORM layouts disagree about.
+- **[Gemma 2: Improving Open Language Models at a Practical Size](https://arxiv.org/abs/2408.00118)** — Gemma Team, 2024. Logit soft-capping, whose metadata key and three ops speedgpt reuses.
+
+## Part 12 — Frontier architectures
+
+### 55 · Qwen4's anatomy: hybrid attention, hyper-connections, engram and experts in one model (2024–2026)
+
+- **[Hyper-Connections](https://arxiv.org/abs/2409.19606)** — Zhu et al., 2024. Several residual streams with learned read and write strengths: the one part of Qwen4 new to the course.
+- **[Gated Delta Networks: Improving Mamba2 with Delta Rule](https://arxiv.org/abs/2412.06464)** — Yang, Kautz, Hatamizadeh, 2024. The linear layer in 30 of Qwen4's 40 layers.
+- **[Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free](https://arxiv.org/abs/2505.06708)** — Qiu et al., 2025. The sigmoid gate on Qwen4's attention output.
+- **[DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models](https://arxiv.org/abs/2512.02556)** — DeepSeek-AI, 2025. A learned indexer choosing which past tokens to attend to; Qwen4 scores blocks of 4.
+- **[Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models](https://arxiv.org/abs/2601.07372)** — Cheng et al. (DeepSeek-AI), 2026. Engram: Qwen4's hashed bigram/trigram table.
+- **[DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437)** — DeepSeek-AI, 2024. MLA + DeepSeekMoE + aux-loss-free balancing + MTP: the model you replicated in miniature.
+
+## Part 9 — Using your models
+
+### 56 · llama.cpp in depth: serving a 36 GB mixture of experts on a 16 GB card, measured
+
+- **[Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192)** — Leviathan, Kalman, Matias, 2023. Why k drafts cost one verification pass, and the expected-tokens formula.
+- **[Better & Faster Large Language Models via Multi-token Prediction](https://arxiv.org/abs/2404.19737)** — Gloeckle et al., 2024. Training extra heads to predict further ahead, which Qwen4's MTP layer drafts with.
+- **[Efficient Memory Management for Large Language Model Serving with PagedAttention](https://arxiv.org/abs/2309.06180)** — Kwon et al., 2023. KV-cache memory as the thing serving systems manage.
+
+### 57 · Unsloth: faster fine-tuning and dynamic quantization, measured against PEFT
+
+- **[LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685)** — Hu et al., 2021. The adapters both libraries train.
+- **[QLoRA: Efficient Finetuning of Quantized LLMs](https://arxiv.org/abs/2305.14314)** — Dettmers et al., 2023. NF4 and double quantization: section 3's base model and section 4's memory arithmetic.
+- **[Training Deep Nets with Sublinear Memory Cost](https://arxiv.org/abs/1604.06174)** — Chen et al., 2016. Gradient checkpointing, which Unsloth extends by offloading activations to system RAM.
+
 ## Books
 
 For a second pass, or a different angle. Most are free to read online from their authors; each entry says so.
