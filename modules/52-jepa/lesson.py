@@ -530,8 +530,18 @@ def _(mo):
     behind on the output side. **Jev**, which TypeSafe AI released in 2026, is presented as a *decision model*:
     instead of writing text it answers a typed question about a situation with a typed value and a probability
     ([Wikipedia](https://en.wikipedia.org/wiki/Jev_(AI_model)); [The Register](https://www.theregister.com/ai-and-ml/2026/09/16/typesafe-ai-debuts-model-for-machines-that-plays-doom/5296711)).
-    Its architecture, weights and training method ("reinforcement learning for calibrated decisions") are not
-    published, so there is nothing here to rebuild, and independent results are mixed. On a 50-way classification
+    You ask it typed questions about a `state` (text, JSON or a list of strings): `noul` (yes or no), `choice`
+    (unordered options), `score` (ordered options), and in version 1.14 an experimental `box` for images. Each
+    question comes back as a probability distribution over its options, all questions in parallel (so one can't
+    depend on another's answer), and the convenient fields (the chosen option, a probability-weighted score, a
+    confidence) are computed from that distribution by fixed formulas, not by the model. Its architecture, weights
+    and training method ("reinforcement learning for calibrated decisions"; a loss that penalizes miscalibration,
+    perhaps the Brier score, is suspected but unconfirmed) are not published, so there is nothing here to rebuild.
+    TypeSafe describes it as transformer-based; outside observers have guessed at an open-weight LLM underneath
+    (a competitor, Modaic, argued from response times and token counts for Qwen3.5-35B-A3B, which commenters
+    disputed and TypeSafe's own "neither small nor an LLM" contradicts), so treat that as open. The headline speed
+    claim, 70–500 ms and 40–200× faster than frontier LLMs, comes from TypeSafe's own workflows, which its notes say
+    "may be biased compared to real-world tasks". Independent results are mixed. On a 50-way classification
     of security weaknesses in code it beat six open-weight language models and traded wins with a frontier model,
     at 55.9× lower estimated cost (Rezvani, Behrouzi and Sadeghi, [JevVibe](https://arxiv.org/abs/2609.34963)); as a
     configuration tuner, conventional optimizers ranked first in six of eight comparisons and established
@@ -547,7 +557,8 @@ def _(mo):
     cost that scores predicted outcomes, so an agent decides by imagining the consequences of each option. V-JEPA 2
     did a small version of that: post-trained on under 62 hours of robot video, it chose arm movements by comparing
     predicted embeddings with the embedding of a goal image, zero-shot, on Franka arms in two labs (Assran et al.,
-    2025). Here we stay small: the probe from section 2 is a 10-way decision model, and we check its probabilities.
+    2025). Here we stay small: the probe from section 2 is a 10-way decision model, and we check its probabilities;
+    then we build a decision model of Jev's shape out of a language model, and check that.
     """)
     return
 
@@ -606,6 +617,100 @@ def _(M, calib, data, mo, np, plt):
     [Just Ask for Calibration](https://arxiv.org/abs/2305.14975)). For a decision model it is the first thing to
     measure: a decision is only as useful as the probability attached to it.
     """)])
+    return
+
+
+@app.cell
+def _(M, ex, lj, mo, np):
+    _p = M.RUNS / "decisions" / "arc.npz"
+    mo.stop(not _p.exists(), mo.callout(mo.md(
+        "**A decision model from a language model** needs one GPU run (about 2 minutes): "
+        "`containers/run.sh python modules/52-jepa/train.py --decisions`."), kind="warn"))
+    _d = np.load(_p)
+    _n = _d["n_choices"]
+    dec = {"choice": (np.where(np.arange(5)[None] < _n[:, None], _d["choice_logits"].astype(np.float64), -1e9),
+                      _d["answer"]),
+           "noul": (_d["noul_logits"].astype(np.float64), _d["noul_y"])}
+    _q = np.arange(len(_d["answer"]))
+    dec_split = {"choice": (_q[_q % 2 == 0], _q[_q % 2 == 1]),           # fit T on even questions, judge on odd
+                 "noul": (np.r_[2 * _q[_q % 2 == 0], 2 * _q[_q % 2 == 0] + 1],
+                          np.r_[2 * _q[_q % 2 == 1], 2 * _q[_q % 2 == 1] + 1])}
+    _ex = M.softmax_np(dec["choice"][0][:3])
+    _f = [lj.attempt(ex.decision_fields, list(_ex[i][:int(_n[i])]), "choice") for i in range(3)]
+    _s = lj.attempt(ex.decision_fields, [0.05, 0.15, 0.5, 0.25, 0.05], "score")
+    mo.vstack([mo.md(r"""
+    **A decision model from a language model.** Jev's interface does not need a new kind of network to try out:
+    any model that gives probabilities for a fixed set of answers fits it. `train.py --decisions` asks
+    Qwen2.5-1.5B-Instruct (the model of Modules 50 and 58) 1,200 ARC-Easy science questions twice, as two of Jev's
+    question types, and keeps only the logits of the allowed answers at the first answer token, so nothing is
+    generated:
+
+    * as a **`choice`**: the question with lettered options; the distribution over the letters;
+    * as a **`noul`**: "Question: … Proposed answer: … Is the proposed answer correct?", once with the right option
+      and once with a wrong one; the distribution over *Yes* and *No*.
+
+    **Your turn:** `decision_fields`, the fields an API derives from a distribution. The first three `choice`
+    answers, then a `score` question on a five-point scale:
+    """), *[f.view(mo) for f in _f], _s.view(mo)])
+    return dec, dec_split
+
+
+@app.cell
+def _(M, dec, dec_split, ex, lj, mo, np, plt):
+    _rows, _fig, _axs = [], *plt.subplots(1, 2, figsize=(8.4, 3.6))
+    _bri = None
+    for _ax, (_k, _name) in zip(_axs, (("choice", "choice (A–E)"), ("noul", "noul (yes / no)"))):
+        _L, _Y = dec[_k]
+        _fit, _held = dec_split[_k]
+        _T = M.fit_temperature(_L[_fit], _Y[_fit])
+        _p0, _p1 = M.softmax_np(_L[_held]), M.softmax_np(_L[_held] / _T)
+        _y = _Y[_held]
+        if _bri is None:
+            _bri = lj.attempt(ex.brier, _p0, _y)
+        _rows.append(f"| {_name} | {100 * (_p0.argmax(-1) == _y).mean():.1f}% | {100 * _p0.max(-1).mean():.1f}% | "
+                     f"{100 * M.ece(_p0, _y):.1f}% → {100 * M.ece(_p1, _y):.1f}% | "
+                     f"{M.brier(_p0, _y):.3f} → {M.brier(_p1, _y):.3f} | {_T:.2f} |")
+        _ax.plot([0, 1], [0, 1], ls="--", color="gray", lw=1)
+        for _p, _lab in ((_p0, "as asked"), (_p1, f"T = {_T:.2f}")):
+            _r = M.reliability(_p, _y, n_bins=10)
+            _ax.plot([c for c, _, _ in _r], [a for _, a, _ in _r], marker="o", ms=3, label=_lab)
+        _ax.set(xlabel="confidence", ylabel="accuracy", xlim=(0, 1), ylim=(0, 1), title=_name)
+        _ax.legend(fontsize=8, loc="upper left")
+    _fig.tight_layout()
+    _L, _Y = dec["noul"]
+    _g = _L[:, 1] - _L[:, 0]
+    _yes_right, _yes_wrong = (_g[_Y == 1] > 0).mean(), (_g[_Y == 0] > 0).mean()
+    _t = "\n".join(_rows)
+    mo.vstack([_fig, mo.md(f"""
+    Temperatures fitted on half the questions, everything judged on the other half (600 `choice` and 1,200 `noul`
+    answers):
+
+    | question type | accuracy | mean confidence | ECE, as asked → scaled | Brier, as asked → scaled | T |
+    |---|---|---|---|---|---|
+    {_t}
+
+    The same model, the same questions, two interfaces, two different decision makers. Asked to pick a letter it is
+    right 91% of the time but almost always near-certain: overconfident, like Guo et al.'s networks, and one
+    temperature brings its average confidence down to its accuracy. Asked whether a proposed answer is right, it
+    is far worse, because it is a skeptic: it says *Yes* to only {100 * _yes_right:.0f}% of the right answers (and
+    {100 * _yes_wrong:.0f}% of the wrong ones), still with high confidence. Calibration after the fact fixes the
+    confidence, not the skepticism: the scaled `noul` model knows it is often wrong but is still often wrong. Which
+    is the point of measuring both: a decision model is the interface *and* the probabilities behind it, and both
+    need checking on the decisions you will actually ask for.
+
+    **Your turn:** `brier`, the other standard measure. ECE asks only whether confidence matches accuracy (it
+    depends on how you bin, and a model that always says 25% on a four-way task, and is right a quarter of the time,
+    scores a perfect 0); the Brier score is
+    the squared distance to the one-hot answer, which can only be minimized by probabilities that are both honest
+    and sharp. It is a *proper* scoring rule, the kind of loss Jev's training is suspected to use. Yours on the
+    `choice` answers as asked:
+    """), _bri.view(mo) if _bri is not None else mo.md("")])
+    return
+
+
+@app.cell
+def _(mo, rosetta):
+    rosetta.tabs(mo, "Brier score", solves="brier")
     return
 
 

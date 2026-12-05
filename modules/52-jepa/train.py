@@ -3,6 +3,7 @@
     containers/run.sh python modules/52-jepa/train.py --ijepa          # ~25 min: I-JEPA, probed as it trains
     containers/run.sh python modules/52-jepa/train.py --sweep          # ~10 min: learning rate for plain fine-tuning
     containers/run.sh python modules/52-jepa/train.py --llm            # ~1 h: plain vs LLM-JEPA fine-tuning, 2 seeds
+    containers/run.sh python modules/52-jepa/train.py --decisions      # ~2 min: Qwen2.5-1.5B's answers as decisions
 
 GPU jobs: wrap in `flock /tmp/learn-jax-gpu.lock` (one GPU job at a time).
 
@@ -185,11 +186,80 @@ def run_llm(sweep: bool, lrs=(2e-5, 5e-5, 1e-4, 2e-4), seeds=(0, 1), epochs=4):
             (out / "results.json").write_text(json.dumps(results, indent=1))
 
 
+def run_decisions(n_items=1200, batch=32):
+    """Section 5's decision model built from a language model: Qwen2.5-1.5B-Instruct answers ARC-Easy questions
+    as typed questions, and we keep the logits of the allowed answers only (no generation).
+      choice: the question and its lettered options; the logits of the letters A-E at the first answer token.
+      noul:   "Is this proposed answer correct?" for the right option and one wrong one per question; the logits
+              of "Yes" and "No". Rows come in pairs per question: the right option, then a wrong one.
+    Writes runs/52-jepa/decisions/arc.npz."""
+    import random
+
+    from learnjax import llama
+    items = json.loads((Path("/cache/learnjax/arc_easy/test.json")).read_text())[:n_items]
+    params, cfg, tok = llama.load("Qwen/Qwen2.5-1.5B-Instruct")
+    system = "You are Qwen, created by Alibaba Cloud. You are a helpful assistant."
+
+    def chat(q):
+        return tok.encode(f"<|im_start|>system\n{system}<|im_end|>\n<|im_start|>user\n{q}<|im_end|>\n"
+                          "<|im_start|>assistant\n").ids
+
+    letters = "ABCDE"
+    ids_letters = [tok.encode(c).ids[0] for c in letters]
+    ids_yn = [tok.encode("No").ids[0], tok.encode("Yes").ids[0]]
+    rng = random.Random(52)
+    choice_p, noul_p, noul_y, ans, nch = [], [], [], [], []
+    for it in items:
+        k = len(it["choices"])
+        a = it["labels"].index(it["answer"])
+        opts = "\n".join(f"{letters[i]}. {c}" for i, c in enumerate(it["choices"]))
+        choice_p.append(chat(f"{it['question']}\n{opts}\nAnswer with the letter only."))
+        ans.append(a)
+        nch.append(k)
+        wrong = rng.choice([i for i in range(k) if i != a])
+        for i in (a, wrong):
+            noul_p.append(chat(f"Question: {it['question']}\nProposed answer: {it['choices'][i]}\n"
+                               "Is the proposed answer correct? Answer Yes or No."))
+            noul_y.append(int(i == a))
+
+    @jax.jit
+    def last(p, t, m, ids):
+        h, _ = llama.trunk(p, t, cfg, mask=m)
+        x = llama.rms_norm(h[:, -1], p["final_norm"], cfg.norm_eps)
+        # only the allowed answers' rows of the (tied) read-out, in float32: bf16 logits near 27 are 0.125 apart,
+        # so two answers would often tie
+        return x.astype(jnp.float32) @ p["embed"][ids].astype(jnp.float32).T
+
+    def logits_for(prompts, ids):
+        ids = jnp.asarray(ids)
+        out = np.zeros((len(prompts), len(ids)), np.float32)
+        T = 64 * int(np.ceil(max(map(len, prompts)) / 64))
+        for s in range(0, len(prompts), batch):
+            chunk = prompts[s:s + batch]
+            t = np.zeros((batch, T), np.int32)
+            m = np.zeros((batch, T), bool)
+            for r, x in enumerate(chunk):
+                t[r, T - len(x):], m[r, T - len(x):] = x, True
+            m[len(chunk):, -1] = True
+            lg = np.asarray(last(params, jnp.asarray(t), jnp.asarray(m), ids))
+            out[s:s + len(chunk)] = lg[:len(chunk)]
+        return out
+
+    t0 = time.time()
+    out = M.RUNS / "decisions"
+    out.mkdir(parents=True, exist_ok=True)
+    np.savez(out / "arc.npz", choice_logits=logits_for(choice_p, ids_letters), answer=np.array(ans),
+             n_choices=np.array(nch), noul_logits=logits_for(noul_p, ids_yn), noul_y=np.array(noul_y))
+    print(f"decisions: {len(choice_p)} choice and {len(noul_p)} yes/no questions in {time.time() - t0:.0f} s",
+          flush=True)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--ijepa", action="store_true")
     ap.add_argument("--sweep", action="store_true")
     ap.add_argument("--llm", action="store_true")
+    ap.add_argument("--decisions", action="store_true", help="section 5: an LLM's answers as typed decisions")
     ap.add_argument("--smoke", action="store_true", help="tiny settings, to check everything runs")
     a = ap.parse_args()
     if a.ijepa:
@@ -198,3 +268,5 @@ if __name__ == "__main__":
         run_llm(True, *(((1e-4,), (0,), 1) if a.smoke else ()))
     if a.llm:
         run_llm(False, *(((1e-4,), (0,), 1) if a.smoke else ()))
+    if a.decisions:
+        run_decisions(*((64,) if a.smoke else ()))

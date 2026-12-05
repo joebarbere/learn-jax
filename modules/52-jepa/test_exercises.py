@@ -94,3 +94,33 @@ def test_ece_weights_bins_by_count(impl):
     labels = np.array([0, 0, 0, 1])                                    # bin ~0.95: acc 1; bin ~0.55: acc 0
     assert impl.ece(probs, labels, n_bins=10) == pytest.approx(0.75 * 0.05 + 0.25 * 0.55)
     assert isinstance(impl.ece(probs, labels), float)
+
+
+def test_brier_extremes_and_uniform(impl):
+    assert impl.brier(np.array([[1.0, 0.0], [0.0, 1.0]]), np.array([0, 1])) == pytest.approx(0.0)
+    assert impl.brier(np.array([[1.0, 0.0]]), np.array([1])) == pytest.approx(2.0)
+    assert impl.brier(np.full((3, 4), 0.25), np.array([0, 1, 2])) == pytest.approx(0.75)
+    assert isinstance(impl.brier(np.array([[0.7, 0.3]]), np.array([0])), float)
+
+
+def test_brier_rewards_honest_probabilities(impl):
+    labels = np.array([0] * 7 + [1] * 3)                               # right 70% of the time
+    honest = impl.brier(np.array([[0.7, 0.3]] * 10), labels)
+    over = impl.brier(np.array([[0.99, 0.01]] * 10), labels)
+    assert honest == pytest.approx(0.42) and honest < over
+
+
+def test_decision_fields_choice_and_noul(impl):
+    f = impl.decision_fields([0.1, 0.6, 0.3], "choice")
+    assert f["choice"] == 1 and f["confidence"] == pytest.approx((0.6 - 1 / 3) / (2 / 3))
+    assert "score" not in f
+    assert impl.decision_fields([0.5, 0.5], "noul") == {"choice": 0, "confidence": pytest.approx(0.0)}
+    assert impl.decision_fields([0.0, 1.0], "noul")["confidence"] == pytest.approx(1.0)
+
+
+def test_decision_fields_score(impl):
+    f = impl.decision_fields([0.0, 0.2, 0.6, 0.2, 0.0], "score")
+    assert f["choice"] == 2 and f["score"] == pytest.approx(2.0)
+    assert f["confidence"] == pytest.approx(1 - 0.4 / 4)
+    g = impl.decision_fields([0.5, 0.0, 0.0, 0.0, 0.5], "score")         # split between the ends
+    assert g["choice"] == 0 and g["score"] == pytest.approx(2.0) and g["confidence"] == pytest.approx(0.5)

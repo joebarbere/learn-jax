@@ -1438,4 +1438,38 @@ ENTRIES += [
              ("ECE depends on the binning (15 bins in Guo et al., 10 here); compare models with the same bins. It "
               "also says nothing about accuracy: a model that always says 10% on a 10-class task is calibrated.")),
       module="52"),
+    E("Brier score", "Retrieval and evaluation",
+      "The squared distance between a predicted distribution and the one-hot true answer, averaged over "
+      "predictions. Being confidently right scores 0, confidently wrong 2; the only way to do well on average is "
+      "probabilities that are honest and as sharp as the evidence allows (a proper scoring rule).",
+      r"\mathrm{BS} = \frac{1}{n}\sum_{i=1}^{n}\sum_{k=1}^{K}\big(p_{ik} - [y_i = k]\big)^2",
+      r"Brier 1950, the multi-category form; for two classes often halved to $(p_i - o_i)^2$",
+      "probs (n, K), labels (n,) -> scalar", "brier(probs, labels)", _ece_inputs,
+      python="""
+        def brier(probs, labels):
+            total = 0.0
+            for p, y in zip(probs, labels):
+                total += sum((pk - (1.0 if k == y else 0.0)) ** 2 for k, pk in enumerate(p))
+            return total / len(probs)
+      """,
+      numpy="""
+        def brier(probs, labels):
+            onehot = np.eye(probs.shape[1])[labels]
+            return ((probs - onehot) ** 2).sum(-1).mean()
+      """,
+      jax="""
+        def brier(probs, labels):
+            onehot = jax.nn.one_hot(labels, probs.shape[1], dtype=probs.dtype)
+            return jnp.mean(jnp.sum((probs - onehot) ** 2, -1))
+      """,
+      torch="""
+        def brier(probs, labels):
+            onehot = torch.nn.functional.one_hot(labels, probs.shape[1]).to(probs.dtype)
+            return ((probs - onehot) ** 2).sum(-1).mean()
+      """,
+      notes=(("Unlike ECE it needs no bins and it also rewards accuracy: a model that always says 1/K is perfectly "
+              "calibrated but scores 1 − 1/K."),
+             ("For two classes some texts halve it, (p − o)² with p the probability of the positive class; the "
+              "multi-category form here is twice that.")),
+      module="52"),
 ]

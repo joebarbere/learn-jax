@@ -319,6 +319,12 @@ def fit_temperature(logits, labels, grid=_T_GRID):
     return best[1]
 
 
+def brier(probs, labels):
+    """Mean squared distance between predicted distributions and one-hot answers (the reference for brier)."""
+    p = np.asarray(probs, np.float64)
+    return float(((p - np.eye(p.shape[1])[np.asarray(labels)]) ** 2).sum(-1).mean())
+
+
 def softmax_np(logits):
     z = np.asarray(logits, np.float64)
     z = z - z.max(-1, keepdims=True)

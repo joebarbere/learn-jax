@@ -18,7 +18,7 @@ Each operation the course introduces, written five ways: the formula (and how pa
 - **Sequence and state-space models:** [LSTM cell](#lstm-cell), [2-D RNN sweep (MDRNN)](#2-d-rnn-sweep-mdrnn), [linear recurrence as a parallel scan](#linear-recurrence-as-a-parallel-scan), [long convolution via FFT](#long-convolution-via-fft), [decayed linear attention (recurrent form)](#decayed-linear-attention-recurrent-form), [gated delta rule](#gated-delta-rule)
 - **Generative models:** [VAE reparameterization and Gaussian KL](#vae-reparameterization-and-gaussian-kl), [diffusion forward noising](#diffusion-forward-noising), [contrastive (CLIP / InfoNCE) loss](#contrastive-clip--infonce-loss)
 - **Reinforcement learning and preferences:** [GRPO group-relative advantage](#grpo-group-relative-advantage), [DQN target and Huber loss](#dqn-target-and-huber-loss), [PUCT score (AlphaZero search)](#puct-score-alphazero-search), [Bradley–Terry reward-model loss](#bradleyterry-reward-model-loss), [DPO loss](#dpo-loss)
-- **Retrieval and evaluation:** [BM25 scoring as a sparse matrix product](#bm25-scoring-as-a-sparse-matrix-product), [reciprocal rank fusion](#reciprocal-rank-fusion), [MRR and nDCG@k](#mrr-and-ndcgk), [fraction of variance unexplained](#fraction-of-variance-unexplained), [mutual nearest-neighbour alignment](#mutual-nearest-neighbour-alignment), [logit difference](#logit-difference), [expected calibration error (ECE)](#expected-calibration-error-ece)
+- **Retrieval and evaluation:** [BM25 scoring as a sparse matrix product](#bm25-scoring-as-a-sparse-matrix-product), [reciprocal rank fusion](#reciprocal-rank-fusion), [MRR and nDCG@k](#mrr-and-ndcgk), [fraction of variance unexplained](#fraction-of-variance-unexplained), [mutual nearest-neighbour alignment](#mutual-nearest-neighbour-alignment), [logit difference](#logit-difference), [expected calibration error (ECE)](#expected-calibration-error-ece), [Brier score](#brier-score)
 
 ## Reading paper notation
 
@@ -10178,6 +10178,66 @@ def ece(probs, labels, bins=10):
 
 - The weighted per-bin gap simplifies: n_b/n · |acc_b − conf_b| = |Σ right − Σ conf| / n over the bin, so the JAX and PyTorch versions only need per-bin sums.
 - ECE depends on the binning (15 bins in Guo et al., 10 here); compare models with the same bins. It also says nothing about accuracy: a model that always says 10% on a 10-class task is calibrated.
+
+### Brier score
+
+*Module 52.*
+
+The squared distance between a predicted distribution and the one-hot true answer, averaged over predictions. Being confidently right scores 0, confidently wrong 2; the only way to do well on average is probabilities that are honest and as sharp as the evidence allows (a proper scoring rule).
+
+$$
+\mathrm{BS} = \frac{1}{n}\sum_{i=1}^{n}\sum_{k=1}^{K}\big(p_{ik} - [y_i = k]\big)^2
+$$
+
+**In papers:** Brier 1950, the multi-category form; for two classes often halved to $(p_i - o_i)^2$
+
+**Shapes:** `probs (n, K), labels (n,) -> scalar`
+
+**Python**
+
+```python
+def brier(probs, labels):
+    total = 0.0
+    for p, y in zip(probs, labels):
+        total += sum((pk - (1.0 if k == y else 0.0)) ** 2 for k, pk in enumerate(p))
+    return total / len(probs)
+```
+
+**NumPy**
+
+```python
+import numpy as np
+
+def brier(probs, labels):
+    onehot = np.eye(probs.shape[1])[labels]
+    return ((probs - onehot) ** 2).sum(-1).mean()
+```
+
+**JAX**
+
+```python
+import jax
+import jax.numpy as jnp
+
+def brier(probs, labels):
+    onehot = jax.nn.one_hot(labels, probs.shape[1], dtype=probs.dtype)
+    return jnp.mean(jnp.sum((probs - onehot) ** 2, -1))
+```
+
+**PyTorch**
+
+```python
+import torch
+
+def brier(probs, labels):
+    onehot = torch.nn.functional.one_hot(labels, probs.shape[1]).to(probs.dtype)
+    return ((probs - onehot) ** 2).sum(-1).mean()
+```
+
+**Where they differ**
+
+- Unlike ECE it needs no bins and it also rewards accuracy: a model that always says 1/K is perfectly calibrated but scores 1 − 1/K.
+- For two classes some texts halve it, (p − o)² with p the probability of the positive class; the multi-category form here is twice that.
 
 ## Index by JAX name
 

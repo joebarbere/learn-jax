@@ -2633,6 +2633,10 @@ TERMS: list[Term] = [
          "Not keeping every layer's activations for the backward pass, and recomputing them when needed: "
          "less memory for more compute. Unsloth's version also moves the kept ones to system RAM.",
          "57", ("11", "27"), "Chen et al., 2016"),
+    Term("Brier score", ("Brier", "brier"),
+         "The squared distance between predicted probabilities and the one-hot right answer, averaged: a proper "
+         "scoring rule, best only for probabilities that are both honest and sharp.",
+         "52", ("21",), "G. Brier, 1950"),
     # ---- Modules 58–60
     Term("norm-preserving ablation", ("MPOA", "magnitude-preserving orthogonal ablation", "preserve_norm"),
          "Directional ablation that keeps the size of the weights: normalize the weights feeding each output "

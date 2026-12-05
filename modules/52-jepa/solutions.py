@@ -41,3 +41,22 @@ def ece(probs, labels, n_bins=15):
         if m.any():
             out += m.mean() * abs(right[m].mean() - conf[m].mean())
     return float(out)
+
+
+def brier(probs, labels):
+    p = np.asarray(probs, np.float64)
+    onehot = np.eye(p.shape[1])[np.asarray(labels)]
+    return float(((p - onehot) ** 2).sum(-1).mean())
+
+
+def decision_fields(probs, kind):
+    p = np.asarray(probs, np.float64)
+    K = len(p)
+    mode = int(np.argmax(p))
+    out = {"choice": mode}
+    if kind == "score":
+        out["score"] = float((np.arange(K) * p).sum())
+        out["confidence"] = float(1 - (p * np.abs(np.arange(K) - mode)).sum() / (K - 1))
+    else:
+        out["confidence"] = float((p.max() - 1 / K) / (1 - 1 / K))
+    return out

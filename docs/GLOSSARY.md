@@ -1,6 +1,6 @@
 # Glossary
 
-670 terms from the course, each with the module that teaches it and the others where it matters; read a term's module section for the full story.
+671 terms from the course, each with the module that teaches it and the others where it matters; read a term's module section for the full story.
 
 [#](#symbols) · [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [H](#h) · [I](#i) · [J](#j) · [K](#k) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [Q](#q) · [R](#r) · [S](#s) · [T](#t) · [U](#u) · [V](#v) · [W](#w) · [X](#x)
 
@@ -87,6 +87,7 @@
 - **BM25** — The standard keyword-search scoring function: TF-IDF with saturating term frequency and document-length normalization. *(Module 38; also 39.)* Origin: Robertson et al., 1994.
 - **bootstrap** — Estimating uncertainty by recomputing a metric on many resamples (with replacement) of the test items; the spread gives a confidence interval. *(Module 21; also 38.)* Origin: Efron, 1979.
 - **Bradley–Terry model** — The probability that A beats B is σ(score_A − score_B). Training a reward model is maximizing this likelihood on preference pairs. *(Module 35.)* Origin: Bradley & Terry, 1952.
+- **Brier score** — The squared distance between predicted probabilities and the one-hot right answer, averaged: a proper scoring rule, best only for probabilities that are both honest and sharp. *(Module 52; also 21.)* Origin: G. Brier, 1950.
 - **broadcasting** — The rule that lets arrays of different shapes combine elementwise: shapes are right-aligned, and any axis of size 1 (or missing) is stretched to match. It replaces most Python loops. *(Module 01.)*
 - **bucketing** — Padding variable-length inputs up to one of a few fixed sizes so jit compiles only a few programs. *(Module 06.)*
 - **byte-level BPE** — BPE starting from the 256 byte values, so any text can be encoded with no unknown tokens. Used by GPT-2 and most modern LLMs. *(Module 13; also 40.)* Origin: Radford et al., 2019.
