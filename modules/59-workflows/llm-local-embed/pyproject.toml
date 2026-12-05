@@ -1,0 +1,9 @@
+[project]
+name = "llm-local-embed"
+version = "0.1.0"
+description = "Module 59: an llm plugin for a local OpenAI-compatible /v1/embeddings server (llama-server --embedding)"
+requires-python = ">=3.10"
+dependencies = ["llm"]
+
+[project.entry-points.llm]
+local_embed = "llm_local_embed"

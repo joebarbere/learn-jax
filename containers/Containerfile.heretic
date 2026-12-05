@@ -1,0 +1,11 @@
+# Heretic (Philipp Emanuel Weidmann, AGPL-3.0; github.com/p-e-w/heretic) on top of the course's PyTorch image, for
+# Module 60. The PyTorch image already has what Heretic leans on (torch 2.14 on ROCm 10.1, transformers 5.x, peft
+# 0.21, accelerate 1.15, bitsandbytes 0.50); this adds Heretic and its small dependencies without moving any
+# package the base provides (every installed package is held at its version as a constraint).
+#   make build-heretic        (needs localhost/learn-jax-torch: make build-torch)
+FROM localhost/learn-jax-torch
+RUN pip freeze --exclude-editable | grep -v " @ " > /tmp/held.txt \
+ && uv pip install --system --no-deps heretic-llm==2.1.0 \
+ && uv pip install --system -c /tmp/held.txt "optuna~=5.0" "langdetect~=1.0" "questionary~=2.1" \
+      "pydantic-settings~=2.15" "immutabledict~=4.3" "tomli-w~=1.2" "py-cpuinfo~=9.0" "rich" "psutil" "lm-eval~=0.4" \
+ && python -c "import heretic, optuna, lm_eval; print('heretic ok')"

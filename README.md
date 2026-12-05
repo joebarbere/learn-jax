@@ -197,6 +197,9 @@ it's first taught; `make rosetta-browse` opens them all in one notebook, and the
 | 55 | Qwen4's anatomy: hybrid attention, hyper-connections, engram and experts in one model (2024–2026) | ✅ |
 | 56 | llama.cpp in depth: serving a 36 GB mixture of experts on a 16 GB card, measured | ✅ |
 | 57 | Unsloth: faster fine-tuning and dynamic quantization, measured against PEFT | ✅ |
+| 58 | Automatic abliteration: Heretic's refinements, rebuilt and measured (2024–2026) | ✅ |
+| 59 | Everyday workflows with local models: the shell, tools, structured output, images and search | ✅ |
+| 60 | Managing models: downloads, GGUF files, LM Studio headless, fine-tune to served, and Heretic | ✅ |
 
 ✅ = written and verified. Part 10 retells the field's history by rebuilding its milestones; each module says which earlier module to take first.
 
@@ -244,6 +247,12 @@ creators for videos, posts and docs. Most of all:
   (BSD-3-Clause), loaded into JAX in Module 53.
 - **[LM Studio](https://lmstudio.ai/)** by Element Labs (Module 27), free for personal and internal business use
   under its [app terms](https://lmstudio.ai/app-terms). The course fetches it only inside a container build.
+- **[llm](https://llm.datasette.io/)** by Simon Willison (Apache-2.0), the command-line tool Module 59 builds on
+  and writes a plugin for.
+- **[Heretic](https://github.com/p-e-w/heretic)** by Philipp Emanuel Weidmann (AGPL-3.0). Module 58 reimplements
+  its methods from their published descriptions, with Jim Lai's
+  [norm-preserving biprojected abliteration](https://huggingface.co/blog/grimjim/norm-preserving-biprojected-abliteration);
+  no Heretic code is copied. Module 60 runs Heretic itself, unmodified, in a container (`make build-heretic`).
 - **Data:** [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist) by Zalando Research (MIT);
   [MNIST](https://doi.org/10.1109/5.726791) by LeCun, Cortes & Burges (CC BY-SA 3.0; downloaded from Google's mirror);
   [tiny Shakespeare](https://github.com/karpathy/char-rnn) from Andrej Karpathy's char-rnn;

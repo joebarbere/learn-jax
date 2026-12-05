@@ -1,6 +1,6 @@
 # Glossary
 
-657 terms from the course, each with the module that teaches it and the others where it matters; read a term's module section for the full story.
+670 terms from the course, each with the module that teaches it and the others where it matters; read a term's module section for the full story.
 
 [#](#symbols) · [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [H](#h) · [I](#i) · [J](#j) · [K](#k) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [Q](#q) · [R](#r) · [S](#s) · [T](#t) · [U](#u) · [V](#v) · [W](#w) · [X](#x)
 
@@ -32,6 +32,7 @@
 - **adversarial example** — An input changed slightly, often invisibly, so that a model gets it wrong. Found by following the gradient of the model's loss with respect to the input rather than the weights. *(Module 53.)* Origin: Szegedy et al., 2013.
 - **agent** — An LLM that directs its own process: in a loop it decides which tool to call, reads the result and continues until done. *(Module 39; also 19, 26, 34, 38.)*
 - **agent loop** — The core of an agent: send the conversation to the model, execute any tool call it makes, append the result, repeat until it answers (or a turn limit hits). *(Module 39.)*
+- **agent loop** — The few lines around a model that make it an agent: send the conversation, run any tool calls it asks for, append the results, and repeat until it answers in text. *(Module 59; also 39.)*
 - **AI winter** — A period when funding and interest in AI collapsed after over-promising: roughly the mid-1970s and again the late 1980s to early 1990s. *(Module 00b; also 29.)*
 - **AlexNet** — The convolutional network that won the 2012 ImageNet competition by a wide margin, trained on two GPUs. It is the usual start date of the deep-learning era. *(Module 00b.)* Origin: Krizhevsky, Sutskever, Hinton, 2012.
 - **ALiBi** — Attention with Linear Biases: no position embeddings; each head subtracts a penalty proportional to the query-key distance from its attention scores. *(Module 17; also 00b.)* Origin: Press, Smith, Lewis, 2021.
@@ -42,6 +43,7 @@
 - **AlphaZero** — One algorithm for Go, chess and shogi: a network with policy and value heads guides MCTS, and is trained on self-play to match MCTS's move choices and the game outcomes. *(Module 34; also 00b.)* Origin: Silver et al., 2017.
 - **Anthropic-compatible API** — A server endpoint speaking Anthropic's Messages API, so tools built for Claude (like Claude Code) can talk to a local model. *(Module 27.)*
 - **approximate nearest neighbour** — Finding vectors close to a query without comparing against every one, trading a little recall for large speed-ups; what vector databases do. *(Module 38.)*
+- **arbitrary-rank ablation** — A learned low-rank update to each matrix that writes to the residual stream, fitted to that matrix's own inputs so outputs on 'good' prompts stay put and outputs on 'bad' prompts move among the good ones. *(Module 58.)* Origin: Heretic (Weidmann), 2026.
 - **arithmetic intensity** — FLOPs performed per byte moved to or from memory. Below the card's ridge point a kernel is memory-bound; above it, compute-bound. *(Module 22.)* Origin: Williams, Waterman, Patterson, 2009.
 - **array** — A grid of numbers of one dtype with a fixed shape; the only data structure JAX computes on. JAX arrays are immutable and may live on the GPU. *(Module 01; also 02, 03, 07, 24, 34.)*
 - **artificial neuron** — A unit that sums weighted inputs and fires if the total crosses a threshold; McCulloch and Pitts' 1943 model of a neuron. *(Module 29.)* Origin: McCulloch & Pitts, 1943.
@@ -304,6 +306,7 @@
 - **HSA_OVERRIDE_GFX_VERSION** — An environment variable that makes the ROCm runtime report a different GPU architecture. Set to 11.0.0 here so the RX 7600 XT (gfx1102) is accepted as gfx1100; the instruction sets are close enough that the code runs. *(Module 00.)*
 - **Huber loss** — Squared error for small errors, absolute error for large ones, so outliers don't produce huge gradients. *(Module 34.)* Origin: Huber, 1964.
 - **Hugging Face** — The main hub for open models and datasets, and the `transformers` library that loads them. *(Module 27; also 13, 18, 26, 35.)*
+- **Hugging Face cache** — Where downloaded models live: each file stored once as a blob, each revision a folder of symlinks to blobs, so revisions and repos that share a file share its bytes. *(Module 60; also 18.)*
 - **hybrid model** — An architecture interleaving attention layers with SSM (Mamba) layers to get most of attention's recall at a fraction of its cost; Jamba is one. *(Module 36; also 40, 41.)* Origin: Lieber et al., 2024 (Jamba).
 - **hybrid search** — Combining keyword (BM25) and dense retrieval results, which usually beats either alone. *(Module 38.)*
 - **hyper-connections** — Several residual streams instead of one. Each block reads a learned, gated mix of them and writes its output back to each with its own learned strength. Qwen4 uses four. *(Module 55.)* Origin: Zhu et al., 2024.
@@ -372,6 +375,7 @@
 - **lax.cond** — Traced control flow: `lax.cond` picks one of two branches based on a traced boolean and compiles both; `lax.switch` picks from many by index; `jnp.where` selects elementwise. *(Module 08; also 06, 17, 29.)*
 - **lax.fori_loop** — A compiled loop whose body is traced once, so compile time doesn't grow with the iteration count. `while_loop` stops on a condition but can't be reverse-differentiated. *(Module 08; also 18, 23.)*
 - **lax.scan** — A compiled loop that threads a carry through steps and stacks each step's output. It is how JAX writes RNNs, training loops and decoding without unrolling. *(Module 08; also 05, 10, 14, 16, 36.)*
+- **layer kernel** — A per-layer strength profile for an edit: full strength at a peak layer, falling linearly to a minimum at some distance, zero beyond. Lets a search decide where in the network to edit. *(Module 58.)* Origin: Heretic (Weidmann), 2025.
 - **LayerNorm** — Normalize each example's feature vector to mean 0 and variance 1, then apply a learned scale and shift. The transformer's standard normalization. *(Module 11; also 16, 17.)* Origin: Ba, Kiros, Hinton, 2016.
 - **LDS** — Local data share: fast on-chip memory shared by a workgroup (CUDA's shared memory), 64 KiB per workgroup here. Tiled kernels stage data in it. *(Module 23; also 22.)*
 - **leaf** — An array (or other non-container value) at the bottom of a pytree. *(Module 07; also 08.)*
@@ -387,6 +391,7 @@
 - **Llama** — Meta's family of open-weight LLMs; their architecture (RMSNorm, RoPE, SwiGLU, GQA) became the standard modern recipe. *(Module 17.)* Origin: Touvron et al., 2023.
 - **llama.cpp** — A C/C++ LLM inference engine that runs GGUF models on CPUs and GPUs (via ROCm/HIP or Vulkan) and serves an OpenAI-compatible API. *(Module 19; also 18, 21, 27, 39.)*
 - **llama.cpp architecture** — The name a GGUF file gives its model, and the C++ llama.cpp keeps under that name: which metadata to read, which tensors must exist, and a function that builds the compute graph. A file whose name llama.cpp doesn't know won't load, however ordinary its tensors. *(Module 54; also 19, 27, 55.)* Origin: Gerganov et al., 2023.
+- **llm (command-line tool)** — Simon Willison's command-line tool for language models: prompts, chats, embeddings and tools from the shell, every exchange logged to SQLite, extended by plugins. *(Module 59.)* Origin: S. Willison, 2023.
 - **LLM-as-judge** — Using a language model to grade other models' outputs. Cheap and scalable, but biased (e.g. position bias) and must be checked. *(Module 21; also 38.)* Origin: Zheng et al., 2023.
 - **LM Studio** — A desktop app and server for running local LLMs (via llama.cpp engines), with OpenAI-, Anthropic-compatible and native APIs. *(Module 27; also 26, 38, 39.)*
 - **load balancing** — Keeping MoE experts evenly used. Classic MoE adds an auxiliary loss; DeepSeek-V3 instead nudges a per-expert bias in the router after each step (aux-loss-free). *(Module 17; also 40.)* Origin: DeepSeek-AI, 2024 (V3).
@@ -427,6 +432,7 @@
 - **memory-bandwidth-bound** — When time is set by bytes moved from GPU memory, not arithmetic. Single-sequence decoding is, so its speed ≈ bandwidth ÷ model size. *(Module 18; also 19, 22.)*
 - **memory-mapped loading** — Mapping a model file into memory instead of reading it: the operating system pages weights in when first touched and keeps them in its page cache, shared between processes and reloads. *(Module 56.)*
 - **merge** — One BPE rule, "replace pair (a, b) with new token c", learned in frequency order. *(Module 13.)*
+- **merged checkpoint** — A fine-tune with its LoRA adapter folded into the base weights, saved as an ordinary model so tools that know nothing about adapters (converters, servers) can use it. *(Module 60; also 20, 57.)*
 - **merging** — Folding a LoRA update into the base weights (W + scale·B·A) so inference needs no extra computation. *(Module 20; also 27.)*
 - **mesh** — A grid of devices with named axes (e.g. 'data', 'model') that sharding specs refer to. *(Module 24; also 25.)*
 - **min-max fusion** — Rescale each retriever's scores to [0, 1] over the candidates and mix them with a weight. *(Module 38.)*
@@ -477,6 +483,7 @@
 - **non-saturating loss** — The practical GAN generator loss, maximizing log D(fake) instead of minimizing log(1 − D(fake)), so it gets strong gradients early on. *(Module 33.)* Origin: Goodfellow et al., 2014.
 - **NoPE** — No positional encoding at all. The causal mask still leaks order (a token at position p averages over p + 1 values), so decoders can learn positions without being given them. *(Module 17; also 00b, 36.)* Origin: Haviv et al., 2022.
 - **norm** — A measure of a vector's or matrix's size, most often the L2 (Euclidean) length. Used for regularization, clipping and diagnosing training. *(Module 02; also 05, 07, 08, 11, 12.)*
+- **norm-preserving ablation** — Directional ablation that keeps the size of the weights: normalize the weights feeding each output coordinate, project the direction out, then restore each coordinate's original norm. *(Module 58; also 50.)* Origin: J. Lai, 2025.
 - **normal equations** — The direct least-squares solution w = (XᵀX)⁻¹Xᵀy, found by setting the gradient to zero instead of iterating. *(Module 09; also 16.)*
 - **normalization layer** — A layer that re-centres and re-scales activations to a stable range, so deep networks train reliably. *(Module 11; also 33.)*
 
@@ -510,6 +517,7 @@
 - **parallelization** — A workflow running several LLM calls at once and combining them, either by voting on repeated attempts or by splitting the task into sections. *(Module 39.)* Origin: Anthropic, 2024.
 - **parameter-efficient fine-tuning** — Fine-tuning methods that train only a small number of extra or selected parameters, like LoRA. *(Module 20.)*
 - **parameters** — The learned numbers of a model (weights and biases). Training is the search for good parameter values. *(Module 10; also 03, 05, 12, 16, 20.)*
+- **Pareto front** — With several objectives to minimize, the options no other option beats on all of them at once: the menu of best possible trade-offs. *(Module 58; also 21.)*
 - **partial derivative** — The derivative with respect to one input while holding the others fixed. *(Module 03.)*
 - **partial RoPE** — RoPE applied to only some of each head's features; the rest stay unrotated and match on content regardless of distance. *(Module 17; also 00b.)* Origin: Black et al., 2022 (GPT-NeoX-20B).
 - **PartitionSpec** — A tuple naming which mesh axis, if any, each array dimension is split over, e.g. P('data', None). *(Module 24.)*
@@ -548,7 +556,9 @@
 - **PRNG key** — JAX's explicit random state: a key you pass to every random function and `split` into fresh subkeys. Same key in, same numbers out, so randomness is reproducible and safe under jit and vmap. *(Module 04; also 11, 16, 17, 31, 34.)*
 - **probability distribution** — An assignment of probabilities to outcomes that sum (or integrate) to 1. A language model outputs one distribution over the vocabulary at each position. *(Module 04.)*
 - **profiler trace** — A timeline of every kernel and host event during a run, captured with `jax.profiler` and viewed in Perfetto. Shows which kernels dominate and where the GPU sits idle. *(Module 22; also 25.)*
+- **projected abliteration** — Abliteration with a refusal direction that has first had its component along the harmless prompts' mean removed, so the edit doesn't also shrink what every prompt has in common. *(Module 58; also 50.)* Origin: J. Lai, 2025.
 - **projection** — Dropping a vector onto a line or subspace: the closest point there. The dot product with a unit vector gives the projection's length. *(Module 02; also 15, 20.)*
+- **Prometheus metrics** — A plain-text format of 'name{labels} value' lines that servers expose for monitoring; llama-server's /metrics reports tokens processed, throughput and queue state. *(Module 60; also 56.)*
 - **prompt caching** — Reusing the KV cache for a prompt prefix shared across requests (like a long system prompt), so it is prefilled once. *(Module 39.)*
 - **prompt chaining** — A workflow of fixed LLM steps, each feeding the next, with programmatic checks (gates) between them. *(Module 39.)* Origin: Anthropic, 2024.
 - **prompt format** — The exact wording and layout of a prompt. Changing it can move benchmark scores by several points, so it is part of the result. *(Module 21.)*
@@ -644,6 +654,7 @@
 - **self-refinement** — Asking a model to critique and revise its own answer. *(Module 26.)* Origin: Madaan et al., 2023.
 - **semi-autoregressive sampling** — Generate in blocks left to right, filling each block by diffusion: a middle ground between autoregressive and fully parallel decoding. *(Module 45.)* Origin: Arriola et al., 2025; Nie et al., 2025.
 - **seq2seq** — An encoder RNN reads the input into one fixed-size vector and a decoder RNN generates the output from it; the 2014 recipe for translation. That single vector is a bottleneck, which attention removed. *(Module 31; also 00b.)* Origin: Sutskever, Vinyals, Le, 2014.
+- **server-sent events** — How an OpenAI-style server streams a reply: one 'data: {json}' line per chunk over a held-open HTTP response, ending with 'data: [DONE]'. *(Module 59; also 19, 27.)*
 - **shape** — The tuple of an array's sizes along each axis, e.g. (batch, seq, d). Most deep-learning bugs are shape bugs, so reading shapes is the first skill of the course. *(Module 01; also 06, 07, 12, 17, 23.)*
 - **shard_map** — A JAX transformation in which you write the per-device program and its communication explicitly, instead of letting the compiler partition a global one. *(Module 24.)*
 - **sharding** — How an array is split (or replicated) across the devices of a mesh. With sharded inputs, jit produces a program that runs on all of them. *(Module 24; also 25.)*
@@ -686,6 +697,7 @@
 - **surprise** — −log p of an outcome: rare events are very surprising, certain ones not at all. Entropy is the expected surprise. *(Module 04; also 21.)* Origin: Shannon, 1948.
 - **SVD** — Any matrix factors as rotate, scale along axes, rotate: A = U Σ Vᵀ. The scale factors (singular values) rank the directions by importance. *(Module 02; also 05, 30.)*
 - **SwiGLU** — A gated MLP: one projection passed through SiLU (swish) multiplies another elementwise before the down-projection. Used by Llama and DeepSeek in place of a GELU MLP. *(Module 17; also 10.)* Origin: Shazeer, 2020.
+- **sycophancy** — A model telling users what they appear to want to hear, for example switching a correct answer to the one the user suggested. *(Module 58.)* Origin: Sharma et al., 2023.
 - **symbolic AI** — The tradition of building intelligence from explicit rules, logic and symbols, as opposed to learning from examples. The course's history module contrasts these two traditions. *(Module 00b; also 29.)*
 - **system prompt** — The first message in a chat, setting the assistant's role and rules before the user speaks. *(Module 27; also 39.)*
 
@@ -769,6 +781,7 @@
 - **weight tying** — Using the same matrix for the input embedding and the output projection to logits, saving V × d parameters. *(Module 16.)* Origin: Press & Wolf, 2016.
 - **weight-space programming** — An LLM reading and editing another network's raw weights by reasoning, with a few forward passes and no gradients (Takehi et al., 2026); later work had models edit their own weights. *(Module 46.)* Origin: Takehi et al., 2026.
 - **win rate** — The fraction of comparisons in which one model's answer is preferred over another's (by people, a judge or a reward model). *(Module 35.)*
+- **winner's curse** — Picking the best of many noisy measurements picks the one whose noise helped most, so its score overstates it; re-measure the winner on fresh data. *(Module 58; also 21.)*
 - **word analogy** — Solving "a is to b as c is to ?" by vector arithmetic b − a + c and finding the nearest word. *(Module 30.)* Origin: Mikolov et al., 2013.
 - **word2vec** — Mikolov's 2013 method for learning word embeddings by training a shallow model to predict context words; it showed vectors capture meaning (king − man + woman ≈ queen). *(Module 30; also 00b, 32.)* Origin: Mikolov et al., 2013.
 - **workflow** — LLMs and tools orchestrated through predefined code paths, as opposed to an agent that directs itself. Anthropic's five patterns are prompt chaining, routing, parallelization, orchestrator-workers and evaluator-optimizer. *(Module 39.)* Origin: Anthropic, 2024 (Building effective agents).

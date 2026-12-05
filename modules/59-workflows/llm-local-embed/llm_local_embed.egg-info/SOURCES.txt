@@ -1,0 +1,8 @@
+llm_local_embed.py
+pyproject.toml
+llm_local_embed.egg-info/PKG-INFO
+llm_local_embed.egg-info/SOURCES.txt
+llm_local_embed.egg-info/dependency_links.txt
+llm_local_embed.egg-info/entry_points.txt
+llm_local_embed.egg-info/requires.txt
+llm_local_embed.egg-info/top_level.txt

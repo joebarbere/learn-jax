@@ -29,6 +29,9 @@ build-llamacpp-dev: ## Build the llama.cpp C++ toolchain image (module 54, ~1 GB
 build-unsloth: ## Build the Unsloth + PyTorch (ROCm 7.13 wheels) image (module 57, ~12 GB)
 	podman build -t learn-jax-unsloth -f containers/Containerfile.unsloth containers
 
+build-heretic: ## Build the Heretic image on top of learn-jax-torch (module 60; needs make build-torch)
+	podman build -t learn-jax-heretic -f containers/Containerfile.heretic containers
+
 up: ## Start marimo on http://127.0.0.1:$(PORT) in the background (then: make url)
 	-@podman rm -f learn-jax >/dev/null 2>&1
 	$(NB) $(RUN) marimo edit modules --headless --host 0.0.0.0 --port $(PORT)
@@ -114,11 +117,15 @@ BACKEND ?= vulkan
 qwen4-download: ## Download Qwen4-35B-A3B UD-Q4_K_XL + vision tower (module 56, ~37 GB)
 	modules/56-llamacpp-qwen4/serve.sh download
 
+ENGRAM ?= IQ4_NL
+qwen4-download-engram: ## Download a more precise Qwen4 engram table (module 56 §10): make qwen4-download-engram [ENGRAM=Q8_0] (21.8 GB)
+	modules/56-llamacpp-qwen4/serve.sh download-engram $(if $(filter IQ4_NL,$(ENGRAM)),Q8_0,$(ENGRAM))
+
 NCMOE ?= 29
 MTP ?= 1
-qwen4-up: ## Serve Qwen4 on http://127.0.0.1:8080 (module 56): make qwen4-up [NCMOE=29] [BACKEND=vulkan|rocm] [MTP=0]
+qwen4-up: ## Serve Qwen4 on http://127.0.0.1:8080 (module 56): make qwen4-up [NCMOE=29] [BACKEND=vulkan|rocm] [MTP=0] [ENGRAM=Q8_0]
 	flock /tmp/learn-jax-gpu.lock true   # wait for any running GPU job first
-	NCMOE=$(NCMOE) BACKEND=$(BACKEND) MTP=$(MTP) modules/56-llamacpp-qwen4/serve.sh --detach
+	NCMOE=$(NCMOE) BACKEND=$(BACKEND) MTP=$(MTP) ENGRAM=$(ENGRAM) modules/56-llamacpp-qwen4/serve.sh --detach
 
 qwen4-down: ## Stop the Qwen4 server
 	modules/56-llamacpp-qwen4/serve.sh stop

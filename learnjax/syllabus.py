@@ -78,6 +78,9 @@ MODULES = [
     (55, "55-qwen4-anatomy", "Qwen4's anatomy: hybrid attention, hyper-connections, engram and experts in one model (2024–2026)", 12),
     (56, "56-llamacpp-qwen4", "llama.cpp in depth: serving a 36 GB mixture of experts on a 16 GB card, measured", 9),
     (57, "57-unsloth", "Unsloth: faster fine-tuning and dynamic quantization, measured against PEFT", 9),
+    (58, "58-heretic", "Automatic abliteration: Heretic's refinements, rebuilt and measured (2024–2026)", 12),
+    (59, "59-workflows", "Everyday workflows with local models: the shell, tools, structured output, images and search", 9),
+    (60, "60-model-management", "Managing models: downloads, GGUF files, LM Studio headless, fine-tune to served, and Heretic", 9),
 ]
 
 

@@ -2,6 +2,8 @@
 # Qwen4-35B-A3B (Unsloth's UD-Q4_K_XL GGUF) on llama.cpp's Vulkan server: Module 56's setup.
 #
 #   modules/56-llamacpp-qwen4/serve.sh download          # ~37 GB into learn-jax-cache:/cache/gguf/qwen4 (once)
+#   modules/56-llamacpp-qwen4/serve.sh download-engram [Q8_0|Q5_1|BF16]   # a more precise engram table (§10)
+#   ENGRAM=Q8_0 modules/56-llamacpp-qwen4/serve.sh ...  # serve with that table instead of the bundled IQ4_NL one
 #   modules/56-llamacpp-qwen4/serve.sh                   # serve on http://127.0.0.1:8080 in the foreground
 #   modules/56-llamacpp-qwen4/serve.sh --detach [--name N] [--port P] [-- extra llama-server flags]
 #   modules/56-llamacpp-qwen4/serve.sh stop
@@ -38,6 +40,13 @@ case "${1:-}" in
     exec "$repo/containers/run.sh" python -c "
 from huggingface_hub import snapshot_download
 print(snapshot_download('$REPO', allow_patterns=['$QUANT/*', 'mmproj-BF16.gguf', 'README.md', 'LICENSE'], local_dir='$D'))" ;;
+  download-engram)
+    # Unsloth's engram/ folder holds the same table at other precisions (21.8 GB Q8_0, 15.4 GB Q5_1, 41 GB BF16)
+    T=${2:-Q8_0}
+    case "$T" in Q8_0|Q5_1|BF16|IQ4_NL) ;; *) echo "table type must be Q8_0, Q5_1, BF16 or IQ4_NL" >&2; exit 2 ;; esac
+    exec "$repo/containers/run.sh" python -c "
+from huggingface_hub import snapshot_download
+print(snapshot_download('$REPO', allow_patterns=['engram/*-$T.gguf_file', 'engram/README.md'], local_dir='$D'))" ;;
   stop) podman rm -f "$name" >/dev/null 2>&1 && echo stopped || echo "not running"; exit 0 ;;
 esac
 while [ $# -gt 0 ]; do
@@ -59,6 +68,15 @@ run=(podman run --rm --name "$name" "${DEVICES[@]}" --security-opt label=disable
 [ "$detach" = 1 ] && run+=(-d)
 # MTP=0 turns speculative decoding off (a later --spec-type flag does not reliably override it)
 SPEC=(--spec-type draft-mtp --spec-draft-n-max 2); [ "${MTP:-1}" = 0 ] && SPEC=()
+# ENGRAM=Q8_0|Q5_1|BF16 loads that table with --ple in place of the IQ4_NL one bundled in the second file.
+# It stays in system RAM either way (-ot below), so it costs RAM and disk, not VRAM or speed.
+PLE=()
+if [ -n "${ENGRAM:-}" ] && [ "${ENGRAM}" != IQ4_NL ]; then
+  f="engram/Qwen4-35B-A3B-engram-${ENGRAM}.gguf_file"
+  host=$(podman volume inspect learn-jax-cache -f '{{.Mountpoint}}')/gguf/qwen4/$f
+  [ -s "$host" ] || { echo "no $f: run '$0 download-engram $ENGRAM' (or make qwen4-download-engram) first" >&2; exit 2; }
+  PLE=(--ple "$D/$f")
+fi
 podman rm -f "$name" >/dev/null 2>&1 || true
 # watchdog: poll VRAM every 0.5 s while the container exists; kill it above the limit
 ( limit=${VRAM_LIMIT_MIB:-14000}; sleep 2
@@ -74,6 +92,6 @@ podman rm -f "$name" >/dev/null 2>&1 || true
   -m "$MODEL" --mmproj "$D/mmproj-BF16.gguf" --alias qwen4-35b-a3b --jinja --metrics \
   --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU \
   -c "${CTX:-32768}" --fit off -ngl 999 --n-cpu-moe "${NCMOE:-41}" \
-  "${SPEC[@]}" \
+  "${SPEC[@]}" "${PLE[@]}" \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
   "$@"

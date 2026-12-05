@@ -1,0 +1,8 @@
+# Option 2 of Module 59 §1: register the local server with Simon Willison's `llm` tool.
+# Copy (or append) to "$(dirname "$(llm logs path)")/extra-openai-models.yaml", then: llm keys set local --value none
+- model_id: qwen4                     # what you type: llm -m qwen4 "..."
+  model_name: qwen4-35b-a3b           # what the server is told (serve.sh's --alias)
+  api_base: "http://127.0.0.1:8080/v1"
+  api_key_name: local                 # llama-server ignores the key, but llm wants one
+  vision: true                        # allows -a photo.jpg (the server loads the mmproj)
+  can_stream: true

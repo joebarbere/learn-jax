@@ -1,0 +1,2 @@
+[llm]
+local_embed = llm_local_embed

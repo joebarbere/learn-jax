@@ -2633,4 +2633,57 @@ TERMS: list[Term] = [
          "Not keeping every layer's activations for the backward pass, and recomputing them when needed: "
          "less memory for more compute. Unsloth's version also moves the kept ones to system RAM.",
          "57", ("11", "27"), "Chen et al., 2016"),
+    # ---- Modules 58–60
+    Term("norm-preserving ablation", ("MPOA", "magnitude-preserving orthogonal ablation", "preserve_norm"),
+         "Directional ablation that keeps the size of the weights: normalize the weights feeding each output "
+         "coordinate, project the direction out, then restore each coordinate's original norm.",
+         "58", ("50",), "J. Lai, 2025"),
+    Term("projected abliteration", ("projected direction", "biprojected abliteration"),
+         "Abliteration with a refusal direction that has first had its component along the harmless prompts' mean "
+         "removed, so the edit doesn't also shrink what every prompt has in common.",
+         "58", ("50",), "J. Lai, 2025"),
+    Term("layer kernel", ("ablation weight kernel", "layer_kernel"),
+         "A per-layer strength profile for an edit: full strength at a peak layer, falling linearly to a minimum at "
+         "some distance, zero beyond. Lets a search decide where in the network to edit.",
+         "58", (), "Heretic (Weidmann), 2025"),
+    Term("arbitrary-rank ablation", ("ARA", "fit_lowrank"),
+         "A learned low-rank update to each matrix that writes to the residual stream, fitted to that matrix's own "
+         "inputs so outputs on 'good' prompts stay put and outputs on 'bad' prompts move among the good ones.",
+         "58", (), "Heretic (Weidmann), 2026"),
+    Term("Pareto front", ("Pareto optimal", "Pareto frontier", "non-dominated"),
+         "With several objectives to minimize, the options no other option beats on all of them at once: the menu "
+         "of best possible trade-offs.",
+         "58", ("21",), ""),
+    Term("winner's curse", ("selection bias in search",),
+         "Picking the best of many noisy measurements picks the one whose noise helped most, so its score "
+         "overstates it; re-measure the winner on fresh data.",
+         "58", ("21",), ""),
+    Term("sycophancy", ("sycophantic",),
+         "A model telling users what they appear to want to hear, for example switching a correct answer to the "
+         "one the user suggested.",
+         "58", (), "Sharma et al., 2023"),
+    Term("server-sent events", ("SSE", "streaming response", "stream: true"),
+         "How an OpenAI-style server streams a reply: one 'data: {json}' line per chunk over a held-open HTTP "
+         "response, ending with 'data: [DONE]'.",
+         "59", ("19", "27"), ""),
+    Term("agent loop", ("tool loop",),
+         "The few lines around a model that make it an agent: send the conversation, run any tool calls it asks "
+         "for, append the results, and repeat until it answers in text.",
+         "59", ("39",), ""),
+    Term("llm (command-line tool)", ("llm CLI", "llm logs", "llm plugin"),
+         "Simon Willison's command-line tool for language models: prompts, chats, embeddings and tools from the "
+         "shell, every exchange logged to SQLite, extended by plugins.",
+         "59", (), "S. Willison, 2023"),
+    Term("Hugging Face cache", ("HF cache", "hub cache", "snapshot_download", "HF_HOME"),
+         "Where downloaded models live: each file stored once as a blob, each revision a folder of symlinks to "
+         "blobs, so revisions and repos that share a file share its bytes.",
+         "60", ("18",), ""),
+    Term("merged checkpoint", ("merge_and_unload", "save_pretrained_merged", "merged weights"),
+         "A fine-tune with its LoRA adapter folded into the base weights, saved as an ordinary model so tools that "
+         "know nothing about adapters (converters, servers) can use it.",
+         "60", ("20", "57"), ""),
+    Term("Prometheus metrics", ("/metrics", "Prometheus text format"),
+         "A plain-text format of 'name{labels} value' lines that servers expose for monitoring; llama-server's "
+         "/metrics reports tokens processed, throughput and queue state.",
+         "60", ("56",), ""),
 ]

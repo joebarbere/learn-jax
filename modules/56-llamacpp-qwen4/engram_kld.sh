@@ -16,6 +16,8 @@ Q=/cache/gguf/qwen4
 MODEL=$Q/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
 OUT=runs/56-llamacpp-qwen4/engram; COUT=/course/$OUT
 mkdir -p "$OUT"
+[ -s "$(podman volume inspect learn-jax-cache -f '{{.Mountpoint}}')/gguf/qwen4/engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file" ] || {
+  echo "the Q8_0 engram table is missing: make qwen4-download-engram (21.8 GB)" >&2; exit 2; }
 [ -s "$OUT/wiki.txt" ] || containers/run.sh python -c "
 from learnjax.data import wikitext103
 text = '\n'.join(wikitext103('validation'))

@@ -353,6 +353,19 @@ EVENTS = [
          "why_it_mattered": "Mixture-of-experts models became the ones people run at home, and models began shipping "
                             "parts designed for the split.",
          "module": "56-llamacpp-qwen4", "url": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md"},
+    {"year": 2023, "title": "Function calling and structured outputs", "who": "OpenAI, then every local server",
+         "what": "Chat models that answer with a tool name and JSON arguments (June 2023), then JSON mode and "
+              "schema-constrained outputs; llama.cpp, LM Studio and others answered the same API.",
+         "why_it_mattered": "Scripts and agents could rely on a model's output shape, and one client works with "
+                            "any server.",
+         "module": "59-workflows", "url": "https://platform.openai.com/docs/guides/function-calling"},
+    {"year": 2025, "title": "Heretic: abliteration on autopilot", "who": "Philipp Emanuel Weidmann",
+         "what": "A tool that removes refusals from any chat model by searching over abliteration settings "
+              "(direction, per-layer strength, norm preservation, later learned low-rank edits) to minimize refusals "
+              "and divergence from the original at once.",
+         "why_it_mattered": "Uncensoring a model went from a research recipe to one command, and showed how thin "
+                            "a refusal can be.",
+         "module": "58-heretic", "url": "https://github.com/p-e-w/heretic"},
     {"year": 2026, "title": "Qwen4", "who": "Alibaba (Qwen team)",
          "what": "A 35B-parameter mixture of experts with 3B active per token combining Gated DeltaNet, block-sparse "
               "attention, an Engram table, a multi-token-prediction head and four residual streams "

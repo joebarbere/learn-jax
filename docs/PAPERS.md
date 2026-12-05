@@ -611,6 +611,31 @@ The papers behind each module's ideas, with a line on why each matters. Read a m
 - **[QLoRA: Efficient Finetuning of Quantized LLMs](https://arxiv.org/abs/2305.14314)** — Dettmers et al., 2023. NF4 and double quantization: section 3's base model and section 4's memory arithmetic.
 - **[Training Deep Nets with Sublinear Memory Cost](https://arxiv.org/abs/1604.06174)** — Chen et al., 2016. Gradient checkpointing, which Unsloth extends by offloading activations to system RAM.
 
+## Part 12 — Frontier architectures
+
+### 58 · Automatic abliteration: Heretic's refinements, rebuilt and measured (2024–2026)
+
+- **[Heretic: fully automatic censorship removal for language models](https://github.com/p-e-w/heretic)** — Weidmann, 2025. The tool this module rebuilds: abliteration with layer kernels, MPOA and ARA, tuned by a two-objective search.
+- **[Refusal in Language Models Is Mediated by a Single Direction](https://arxiv.org/abs/2406.11717)** — Arditi et al., 2024. The method Heretic refines, and section 2's baseline.
+- **[Norm-Preserving Biprojected Abliteration](https://huggingface.co/blog/grimjim/norm-preserving-biprojected-abliteration)** — Lai, 2025. Projected directions and magnitude-preserving ablation (MPOA), both Heretic defaults: sections 2 and 3.
+- **[Optuna: A Next-generation Hyperparameter Optimization Framework](https://arxiv.org/abs/1907.10902)** — Akiba et al., 2019. The optimizer Heretic searches with (TPE, two objectives); section 4 uses a simpler one.
+- **[Towards Understanding Sycophancy in Language Models](https://arxiv.org/abs/2310.13548)** — Sharma et al., 2023. 'I think the answer is X' flips answers: the behaviour section 6 measures and edits.
+
+## Part 9 — Using your models
+
+### 59 · Everyday workflows with local models: the shell, tools, structured output, images and search
+
+- **[Toolformer: Language Models Can Teach Themselves to Use Tools](https://arxiv.org/abs/2302.04761)** — Schick et al., 2023. Models that decide when to call an API and with what arguments: section 2's protocol, learned.
+- **[ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)** — Yao et al., 2022. Interleaving reasoning with tool calls and their results: the loop every agent runs.
+- **[Efficient Guided Generation for Large Language Models](https://arxiv.org/abs/2307.09702)** — Willard, Louf, 2023. Constraining decoding to a regular expression or JSON Schema by masking tokens: section 4's guarantee.
+- **[Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models](https://arxiv.org/abs/2506.05176)** — Zhang et al., 2025. The embedding model section 7 serves, and why queries carry an instruction.
+
+### 60 · Managing models: downloads, GGUF files, LM Studio headless, fine-tune to served, and Heretic
+
+- **[Model Cards for Model Reporting](https://arxiv.org/abs/1810.03993)** — Mitchell et al., 2018. What a model's page should say about its data, uses and limits: what to read before downloading one.
+- **[LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685)** — Hu et al., 2021. Why a fine-tune is a small adapter, and why merging it into the weights is a separate step.
+- **[Heretic: fully automatic censorship removal for language models](https://github.com/p-e-w/heretic)** — Weidmann, 2025. The tool section 5 runs end to end, as its users do.
+
 ## Books
 
 For a second pass, or a different angle. Most are free to read online from their authors; each entry says so.

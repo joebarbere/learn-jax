@@ -40,7 +40,7 @@ def _(mo):
     model generation speed as a function of placement and extrapolate to a bigger card · measure MTP, long
     context and an 8-bit KV cache · compare Vulkan, ROCm and Unsloth's build, and test one of Unsloth's claims ·
     measure thinking against not thinking on arithmetic · show the model a photo · find out whether the engram
-    table's precision changes what the model predicts.
+    table's precision changes what the model predicts, and when the bigger table is worth keeping.
     """)
     return
 
@@ -426,8 +426,32 @@ def _(RUNS, mo, re):
     and a different top token at {100 - float(_top):.0f}% of positions, well above the noise floor of the repeat run.
     Perplexity averages over all tokens, and the errors go both ways; KL looks at every distribution. Module 55
     saw why the effect is small but real: the engram gate is closed for most tokens, so the table's values reach
-    the stream only where it opens, and there the 15× larger quantization error of IQ4_NL shows. Whether that is
-    worth 10 GB of disk depends on the use; for an exact-answer task it may be.
+    the stream only where it opens, and there the 15× larger quantization error of IQ4_NL shows.
+
+    **Is the bigger table worth keeping?** On what this module measured, no. Perplexity is unchanged, the sweep
+    ran at the same speed (30.6 vs 30.7 tokens/s generated, same VRAM), and section 8's arithmetic was 100% right
+    with the bundled table. What the KL numbers say is narrower: about 1 position in 17 picks a different top
+    token, and the divergence is concentrated in a few positions (median KL 0.0065, 99th percentile 0.24). No task
+    here was sensitive enough to show it. Keep the Q8_0 table when the *exact* output
+    matters more than 10 GB of disk: a reference run that other quantizations are compared against (as here),
+    greedy-decoded evaluations you want to reproduce against the BF16 model, or measuring the error of some other
+    part of the model, where the table's error would otherwise mix in. Otherwise download it when needed: it is
+    one 21.8 GB file.
+
+    **Getting and using it.** Unsloth's `engram/` folder holds the same table at four precisions (BF16 41 GB,
+    Q8_0 21.8 GB, Q5_1 15.4 GB, IQ4_NL 11.5 GB; its README gives each one's error). llama.cpp's `--ple FILE`
+    loads one in place of the table in the quant's second file:
+
+    ```bash
+    make qwen4-download-engram                 # Q8_0 by default; ENGRAM=Q5_1 or BF16 for the others
+    make qwen4-down && make qwen4-up ENGRAM=Q8_0
+    ```
+
+    `serve.sh` adds `--ple /cache/gguf/qwen4/engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file` and keeps
+    `-ot per_layer_token_embd=CPU`, so the table is memory-mapped from disk into system RAM as rows are needed. Budget
+    RAM for it: with `NCMOE=29` about 15 GB of experts also live in RAM, so Q8_0 brings the total to about 37 GB
+    of this machine's 62 GB, while BF16 would need about 56 GB and leave little for the page cache. Rerun
+    `engram_kld.sh` once the Q8_0 file is back to repeat this section's measurement.
     """)
     return
 
@@ -446,6 +470,27 @@ def _(mo):
     * MTP on for Vulkan; **off** for ROCm until its draft path is fixed (check newer builds: rerun the sweep).
     * Thinking on for multi-step problems, off for everything else; send it per request.
     * For a long document, an 8-bit KV cache buys back VRAM for one more expert layer at 128k.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    ## 12 · Talking to it from the command line
+
+    Anything that speaks OpenAI's Chat Completions API can use this server: point it at
+    `http://127.0.0.1:8080/v1` with any non-empty key. The quickest check is curl:
+
+    ```bash
+    curl -s http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/json' \
+      -d '{"model": "qwen4-35b-a3b", "messages": [{"role": "user", "content": "What is 17*23?"}],
+           "chat_template_kwargs": {"enable_thinking": false}}' | jq -r '.choices[0].message.content'
+    ```
+
+    Module 59 is about everything after that: curl, Simon Willison's `llm` and the `openai` package side by side,
+    tool calling, structured output, images, batch throughput and search over your own files, all measured
+    against this server.
     """)
     return
 

@@ -340,7 +340,7 @@ def _(mo):
     * Tim Dettmers et al., [QLoRA](https://arxiv.org/abs/2305.14314) — NF4, double quantization, paged optimizers.
     * unslothai, [unsloth on GitHub](https://github.com/unslothai/unsloth) — the kernels, readable Triton.
 
-    **Next:** this is the newest module; Module 00b's timeline shows where these tools sit among the rest.
+    **Next:** Module 58 — automatic abliteration: Heretic's refinements of Module 50, rebuilt in JAX and measured.
     """)
     return
 
