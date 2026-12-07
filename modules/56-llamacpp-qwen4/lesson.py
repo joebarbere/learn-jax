@@ -483,14 +483,19 @@ def _(mo):
     Anthropic's Messages API too (Module 27's Claude Code setup). Settings worth remembering for this model on
     this machine:
 
-    * `NCMOE=29` (12 expert layers on the GPU) is the most that leaves 3 GB free for the desktop; with a headless
+    * `NCMOE=29` (12 expert layers on the GPU) is the most that leaves 3 GB free on an idle desktop (Vulkan); with
+      the HIP build in everyday use `make qwen4-up` uses `NCMOE=30` (see the tuning note below). With a headless
       GPU, `NCMOE=25` would fit.
     * MTP on for Vulkan and for the native HIP build, the fastest here at both prompts and generation and what
       `make qwen4-up` serves by default (`BACKEND=vulkan` for the other); **off** for ggml-org's ROCm image, whose
       draft path is broken.
     * Tuned on the HIP build (`sweep.py --gen-runs 4 --copy-task`, configurations `hip-*`): prompt batches of
-      1,024 tokens (`UBATCH=1024`, the `make qwen4-up` default) process prompts 35% faster at no cost to generation
-      and +0.3 GB of VRAM (2,048 crossed the watchdog). The other ideas didn't pay: 2 drafted tokens per step beat
+      1,024 tokens (`UBATCH=1024`) process prompts 35% faster at no cost to generation, for +0.3 GB of VRAM
+      (2,048 crossed the watchdog). That left too little room: in everyday use the desktop's own VRAM grew and the
+      total crossed the 14 GB watchdog mid-reply. Measured with the desktop running, only one more expert layer in
+      RAM left real headroom, so `make qwen4-up` now uses `NCMOE=30 UBATCH=512` (12.9 GB at peak, over 1 GB below
+      the watchdog; generation about 5% slower than at 29), and `UBATCH=1024` remains an option for long documents.
+      The lesson: measure a placement's margin with the desktop as you actually use it, not on an idle one. The other ideas didn't pay: 2 drafted tokens per step beat
       1, 3 and 4 (longer drafts are accepted less often and each rejected token costs a verification); adding
       n-gram drafting next to MTP *slowed* a copy-heavy reply (35 vs 44 tokens/s); hipBLASLt, loading the weights
       into RAM instead of mapping the file, and busy-polling CPU threads changed nothing beyond run-to-run noise.

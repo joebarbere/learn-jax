@@ -90,7 +90,8 @@ run=(podman run --rm --name "$name" "${DEVICES[@]}" --security-opt label=disable
 for kv in ${SERVE_ENV:-}; do run+=(-e "$kv"); done
 # UBATCH=1024 processes prompts in batches of 1024 tokens instead of 512: with experts in system RAM, llama.cpp copies
 # them to the GPU for each prompt batch, so bigger batches spread that copy (Module 56 §6: +35% prompt speed on
-# BACKEND=hip, +0.3 GB VRAM; 2048 crossed the 14 GB watchdog). make qwen4-up sets it.
+# BACKEND=hip, +0.3 GB VRAM; 2048 crossed the 14 GB watchdog). make qwen4-up passes UBATCH and NCMOE (defaults 512
+# and 30, chosen for VRAM margin: see the table in the Makefile).
 UB=(); [ -n "${UBATCH:-}" ] && UB=(-ub "$UBATCH")
 # MTP=0 turns speculative decoding off (a later --spec-type flag does not reliably override it)
 SPEC=(--spec-type draft-mtp --spec-draft-n-max 2); [ "${MTP:-1}" = 0 ] && SPEC=()

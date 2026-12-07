@@ -124,13 +124,19 @@ ENGRAM ?= IQ4_NL
 qwen4-download-engram: ## Download a more precise Qwen4 engram table (module 56 §10): make qwen4-download-engram [ENGRAM=Q8_0] (21.8 GB)
 	modules/56-llamacpp-qwen4/serve.sh download-engram $(if $(filter IQ4_NL,$(ENGRAM)),Q8_0,$(ENGRAM))
 
-NCMOE ?= 29
+NCMOE ?= 30
 MTP ?= 1
-UBATCH ?= 1024
+# Placement with room for the desktop. Peak VRAM under load (desktop included) against the 14,000 MiB watchdog,
+# measured 2026-12-07 on BACKEND=hip with the 1200 MHz memory clock:
+#   NCMOE=29 UBATCH=1024  ~14,015 MiB  tripped the watchdog mid-reply when the desktop's own VRAM use grew
+#   NCMOE=29 UBATCH=512    13,483 MiB  37.4 tok/s generating, ~500 tok/s prompts (500 MB margin: too thin)
+#   NCMOE=30 UBATCH=1024   13,253 MiB  35.0 / 671
+#   NCMOE=30 UBATCH=512    12,942 MiB  35.4 / 495   <- default: over 1 GB of margin
+UBATCH ?= 512
 # Qwen4 defaults to the native HIP build (module 56 §6: fastest, MTP works; needs make build-llamacpp-hip once).
 # BACKEND=vulkan|rocm on the command line overrides it; the shared BACKEND default above stays vulkan for the others.
 QWEN4_BACKEND = $(if $(filter command line environment,$(origin BACKEND)),$(BACKEND),hip)
-qwen4-up: ## Serve Qwen4 on http://127.0.0.1:8080 (module 56): make qwen4-up [NCMOE=29] [BACKEND=hip|vulkan|rocm] [MTP=0] [UBATCH=1024] [ENGRAM=Q8_0]
+qwen4-up: ## Serve Qwen4 on http://127.0.0.1:8080 (module 56): make qwen4-up [NCMOE=30] [BACKEND=hip|vulkan|rocm] [MTP=0] [UBATCH=1024] [ENGRAM=Q8_0]
 	flock /tmp/learn-jax-gpu.lock true   # wait for any running GPU job first
 	NCMOE=$(NCMOE) BACKEND=$(QWEN4_BACKEND) MTP=$(MTP) UBATCH=$(UBATCH) ENGRAM=$(ENGRAM) modules/56-llamacpp-qwen4/serve.sh --detach
 
