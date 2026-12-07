@@ -488,6 +488,12 @@ def _(mo):
     * MTP on for Vulkan and for the native HIP build, the fastest here at both prompts and generation and what
       `make qwen4-up` serves by default (`BACKEND=vulkan` for the other); **off** for ggml-org's ROCm image, whose
       draft path is broken.
+    * Tuned on the HIP build (`sweep.py --gen-runs 4 --copy-task`, configurations `hip-*`): prompt batches of
+      1,024 tokens (`UBATCH=1024`, the `make qwen4-up` default) process prompts 35% faster at no cost to generation
+      and +0.3 GB of VRAM (2,048 crossed the watchdog). The other ideas didn't pay: 2 drafted tokens per step beat
+      1, 3 and 4 (longer drafts are accepted less often and each rejected token costs a verification); adding
+      n-gram drafting next to MTP *slowed* a copy-heavy reply (35 vs 44 tokens/s); hipBLASLt, loading the weights
+      into RAM instead of mapping the file, and busy-polling CPU threads changed nothing beyond run-to-run noise.
     * Thinking on for multi-step problems, off for everything else; send it per request.
     * For a long document, an 8-bit KV cache buys back VRAM for one more expert layer at 128k.
     """)

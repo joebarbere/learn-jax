@@ -76,6 +76,12 @@ off=$(tail -1 /sys/class/drm/card1/device/pp_od_clk_voltage)
 run=(podman run --rm --name "$name" "${DEVICES[@]}" --security-opt label=disable --group-add keep-groups
      -p "127.0.0.1:${port}:8080" -v learn-jax-cache:/cache:ro "${ENTRY[@]}")
 [ "$detach" = 1 ] && run+=(-d)
+# SERVE_ENV="NAME=value ..." sets environment variables inside the container (e.g. ROCBLAS_USE_HIPBLASLT=1)
+for kv in ${SERVE_ENV:-}; do run+=(-e "$kv"); done
+# UBATCH=1024 processes prompts in batches of 1024 tokens instead of 512: with experts in system RAM, llama.cpp copies
+# them to the GPU for each prompt batch, so bigger batches spread that copy (Module 56 §6: +35% prompt speed on
+# BACKEND=hip, +0.3 GB VRAM; 2048 crossed the 14 GB watchdog). make qwen4-up sets it.
+UB=(); [ -n "${UBATCH:-}" ] && UB=(-ub "$UBATCH")
 # MTP=0 turns speculative decoding off (a later --spec-type flag does not reliably override it)
 SPEC=(--spec-type draft-mtp --spec-draft-n-max 2); [ "${MTP:-1}" = 0 ] && SPEC=()
 # ENGRAM=Q8_0|Q5_1|BF16 loads that table with --ple in place of the IQ4_NL one bundled in the second file.
@@ -102,6 +108,6 @@ podman rm -f "$name" >/dev/null 2>&1 || true
   -m "$MODEL" --mmproj "$D/mmproj-BF16.gguf" --alias qwen4-35b-a3b --jinja --metrics \
   --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU \
   -c "${CTX:-32768}" --fit off -ngl 999 --n-cpu-moe "${NCMOE:-41}" \
-  "${SPEC[@]}" "${PLE[@]}" \
+  "${SPEC[@]}" "${PLE[@]}" "${UB[@]}" \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
   "$@"

@@ -61,6 +61,19 @@ CONFIGS = {
     # the same source compiled natively for gfx1102 with ROCm 10.1: does MTP work there?
     "hip-ncmoe29":          ("hip", 29, []),
     "hip-ncmoe29-nomtp":    ("hip", 29, NO_MTP),
+    # tuning the native HIP build (run with --gen-runs 4 --copy-task): draft length, prompt batch, extra drafting,
+    # ROCm's hipBLASLt, loading the weights into RAM instead of mapping the file, CPU thread polling
+    "hip-draft1":           ("hip", 29, ["--spec-draft-n-max", "1"]),
+    "hip-draft3":           ("hip", 29, ["--spec-draft-n-max", "3"]),
+    "hip-draft4":           ("hip", 29, ["--spec-draft-n-max", "4"]),
+    "hip-ub1024":           ("hip", 29, ["-ub", "1024"]),
+    "hip-ub1024-ncmoe30":   ("hip", 30, ["-ub", "1024"]),
+    "hip-ub2048":           ("hip", 29, ["-ub", "2048"]),
+    "hip-ub4096":           ("hip", 29, ["-b", "4096", "-ub", "4096"]),
+    "hip-mtp-ngram":        ("hip", 29, ["--spec-type", "draft-mtp,ngram-mod"]),
+    "hip-hipblaslt":        ("hip", 29, ["ENV:ROCBLAS_USE_HIPBLASLT=1"]),
+    "hip-nommap":           ("hip", 29, ["--load-mode", "none"]),
+    "hip-poll100":          ("hip", 29, ["--poll", "100"]),
     # Unsloth's build, plain and with its GPU cache for CPU-resident experts
     "unsloth-ncmoe29":      ("unsloth", 29, []),
     "unsloth-ncmoe34":      ("unsloth", 34, []),
@@ -78,7 +91,9 @@ def vram_mib() -> float:
 class Server:
     def __init__(self, backend: str, ncmoe: int, flags: list[str]):
         self.mtp = "MTP=0" not in flags
-        self.backend, self.ncmoe, self.flags = backend, ncmoe, [f for f in flags if f != "MTP=0"]
+        self.env = " ".join(f[4:] for f in flags if f.startswith("ENV:"))   # "ENV:NAME=value" → inside the container
+        self.backend, self.ncmoe = backend, ncmoe
+        self.flags = [f for f in flags if f != "MTP=0" and not f.startswith("ENV:")]
         self.proc = None
 
     def start(self) -> float:
@@ -94,7 +109,8 @@ class Server:
             # serve.sh brings its own watchdog for the containers; the host binary gets this one, polling every 0.5 s
             threading.Thread(target=self._guard, args=(self.proc,), daemon=True).start()
         else:
-            env = {**os.environ, "BACKEND": self.backend, "NCMOE": str(self.ncmoe), "MTP": "1" if self.mtp else "0"}
+            env = {**os.environ, "BACKEND": self.backend, "NCMOE": str(self.ncmoe), "MTP": "1" if self.mtp else "0",
+                   "SERVE_ENV": self.env}
             # no pipes: serve.sh's watchdog keeps running in the background and would hold a captured pipe open
             subprocess.run([str(HERE / "serve.sh"), "--detach", "--name", NAME, "--port", str(PORT), "--", *self.flags],
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
@@ -146,8 +162,17 @@ def post(path: str, body: dict, timeout=900) -> dict:
         return json.loads(r.read())
 
 
-def measure(srv: Server) -> dict:
-    """Prompt processing on ~4.3k tokens (twice, keep the faster), then 256 generated tokens with two seeds."""
+COPY_TASK = ("Here is a Python module. Rewrite it in full with every function renamed from snake_case to camelCase "
+             "and nothing else changed.\n\n```python\n" + "\n\n".join(
+                 f"def compute_value_{i}(x, y):\n    \"\"\"Return the {i}th combination of x and y.\"\"\"\n"
+                 f"    total = x * {i} + y\n    if total > {i * 10}:\n        return total - {i}\n    return total"
+                 for i in range(1, 13)) + "\n```")
+
+
+def measure(srv: Server, gen_runs: int = 2, copy_task: bool = False) -> dict:
+    """Prompt processing on ~4.3k tokens (twice, keep the faster), then 256 generated tokens with `gen_runs` seeds.
+    copy_task: also time a reply that mostly copies its prompt (renaming functions in code), where drafting from
+    the context (ngram speculative decoding) can help."""
     text = (HERE / "prompt.txt").read_text()
     pps = []
     for _ in range(2):
@@ -155,22 +180,32 @@ def measure(srv: Server) -> dict:
         srv.watchdog()
     pp = max(pps, key=lambda t: t["prompt_per_second"])
     gens = []
-    for seed in (1, 2):
+    for seed in range(1, gen_runs + 1):
         r = post("/completion", {"prompt": "Write a short story about a lighthouse keeper who finds a message in a "
                                             "bottle.\n\n", "n_predict": 256, "temperature": 0.7, "top_p": 0.8,
                                  "top_k": 20, "seed": seed, "cache_prompt": False})
         gens.append(r["timings"])
         srv.watchdog()
     tg = [g["predicted_per_second"] for g in gens]
-    return {"pp_tokens": pp["prompt_n"], "pp_tok_s": pp["prompt_per_second"],
-            "tg_tok_s": sum(tg) / len(tg), "tg_runs": tg,
-            "draft_n": sum(g.get("draft_n") or 0 for g in gens),
-            "draft_accepted": sum(g.get("draft_n_accepted") or 0 for g in gens)}
+    out = {"pp_tokens": pp["prompt_n"], "pp_tok_s": pp["prompt_per_second"],
+           "tg_tok_s": sum(tg) / len(tg), "tg_runs": tg,
+           "draft_n": sum(g.get("draft_n") or 0 for g in gens),
+           "draft_accepted": sum(g.get("draft_n_accepted") or 0 for g in gens)}
+    if copy_task:
+        r = post("/v1/chat/completions", {"messages": [{"role": "user", "content": COPY_TASK}], "max_tokens": 700,
+                                          "temperature": 0, "chat_template_kwargs": {"enable_thinking": False}})
+        t = r["timings"]
+        out.update(copy_tok_s=t["predicted_per_second"], copy_tokens=t["predicted_n"],
+                   copy_draft_n=t.get("draft_n") or 0, copy_draft_accepted=t.get("draft_n_accepted") or 0)
+        srv.watchdog()
+    return out
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--gen-runs", type=int, default=2, help="generation runs (seeds) per configuration")
+    ap.add_argument("--copy-task", action="store_true", help="also time a copy-heavy reply (for ngram drafting)")
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     idle = vram_mib()
@@ -183,7 +218,8 @@ def main():
         try:
             row["load_s"] = round(srv.start(), 1)
             row["vram_loaded_mib"] = round(vram_mib())
-            row.update(measure(srv))
+            row.update(measure(srv, a.gen_runs, a.copy_task))
+            row["gen_runs"] = a.gen_runs
             row["vram_after_mib"] = round(vram_mib())
         except Exception as e:  # noqa: BLE001  (record the failure and move on)
             row["error"] = str(e)[-1000:]
