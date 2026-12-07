@@ -6,3 +6,4 @@
   api_key_name: local                 # llama-server ignores the key, but llm wants one
   vision: true                        # allows -a photo.jpg (the server loads the mmproj)
   can_stream: true
+  supports_tools: true
