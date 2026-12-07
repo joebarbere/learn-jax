@@ -70,8 +70,18 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-off=$(tail -1 /sys/class/drm/card1/device/pp_od_clk_voltage)
+OD=/sys/class/drm/card1/device/pp_od_clk_voltage
+off=$(tail -1 "$OD")
 [[ "$off" == "-100mV" ]] || { echo "ABORT: GPU undervolt offset is $off, not -100mV (reapply it first)" >&2; exit 2; }
+# Memory clock: 1200 MHz (stock 1125) makes generation ~7% faster (Module 56 §11, measured 2026-12-07). Like the
+# undervolt it resets on reboot. Stock is only slower, not riskier, so a mismatch warns; REQUIRE_MCLK=1 aborts.
+# EXPECT_MCLK sets the expected value.
+mclk=$(awk '/^OD_MCLK:/{f=1; next} f && /^1:/{gsub(/[^0-9]/, "", $2); print $2; exit}' "$OD")
+if [[ "$mclk" != "${EXPECT_MCLK:-1200}" ]]; then
+  echo "WARNING: GPU memory clock is ${mclk:-unknown} MHz, not ${EXPECT_MCLK:-1200} MHz (generation ~7% slower). Reapply both:" >&2
+  echo "  echo \"vo -100\" | sudo tee $OD && echo \"m 1 ${EXPECT_MCLK:-1200}\" | sudo tee $OD && echo c | sudo tee $OD" >&2
+  [[ "${REQUIRE_MCLK:-0}" == 1 ]] && { echo "ABORT: REQUIRE_MCLK=1" >&2; exit 2; }
+fi
 
 run=(podman run --rm --name "$name" "${DEVICES[@]}" --security-opt label=disable --group-add keep-groups
      -p "127.0.0.1:${port}:8080" -v learn-jax-cache:/cache:ro "${ENTRY[@]}")

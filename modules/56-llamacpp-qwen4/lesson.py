@@ -494,6 +494,10 @@ def _(mo):
       1, 3 and 4 (longer drafts are accepted less often and each rejected token costs a verification); adding
       n-gram drafting next to MTP *slowed* a copy-heavy reply (35 vs 44 tokens/s); hipBLASLt, loading the weights
       into RAM instead of mapping the file, and busy-polling CPU threads changed nothing beyond run-to-run noise.
+    * The card's memory clock: generation reads the GPU-side weights once per token, so it follows memory speed.
+      Raising it from 1,125 to 1,200 MHz (`echo "m 1 1200"` into `pp_od_clk_voltage`, like the undervolt; it
+      resets on reboot) took generation from 35.0 to 37.4 tokens/s (+7%), with prompts +1% and perplexity
+      unchanged (5.9546); 1,250 MHz, the driver's limit, added nothing more. `serve.sh` warns when it isn't set.
     * Thinking on for multi-step problems, off for everything else; send it per request.
     * For a long document, an 8-bit KV cache buys back VRAM for one more expert layer at 128k.
     """)
