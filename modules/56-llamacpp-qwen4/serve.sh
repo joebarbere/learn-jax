@@ -21,12 +21,21 @@
 # Run it under the GPU lock (flock /tmp/learn-jax-gpu.lock) when other GPU jobs might start.
 set -euo pipefail
 # BACKEND=vulkan (default, Mesa RADV, 0.9 GB image) or rocm (HIP, needs /dev/kfd, ~23 GB image): the same build.
+# BACKEND=hip: the same b12973 source compiled here for gfx1102 with ROCm 10.1 (make build-llamacpp-hip), run in the
+# rocm/pytorch image; unlike the rocm image, its MTP drafts are accepted (Module 56, section 6).
+ENTRY=()
 case "${BACKEND:-vulkan}" in
   vulkan) IMAGE="ghcr.io/ggml-org/llama.cpp:server-vulkan-b12973@sha256:985b6e9a41dcf9cfd26f5f685ce44e7f53d6cdf94de975f7f800d64c898a8a31"
           DEVICES=(--device /dev/dri) ;;
   rocm)   IMAGE="ghcr.io/ggml-org/llama.cpp:server-rocm-b12973@sha256:ed9cb3e1e9cbcab66c93a513677e7140e873222e0fc6a39d94ef7bea92a92a6c"
           DEVICES=(--device /dev/kfd --device /dev/dri) ;;
-  *) echo "BACKEND must be vulkan or rocm" >&2; exit 2 ;;
+  hip)    IMAGE="docker.io/rocm/pytorch:rocm10.1.0_ubuntu24.04_py3.12_pytorch_release_2.14.0"
+          DEVICES=(--device /dev/kfd --device /dev/dri)
+          ENTRY=(--entrypoint /cache/llama.cpp/build-hip-b12973/run-server.sh)
+          hb=$(podman volume inspect learn-jax-cache -f '{{.Mountpoint}}' 2>/dev/null)/llama.cpp/build-hip-b12973/run-server.sh
+          [[ "${1:-}" == download* || "${1:-}" == stop || -x "$hb" ]] || {
+            echo "no native HIP build: make build-llamacpp-hip" >&2; exit 2; } ;;
+  *) echo "BACKEND must be vulkan, rocm or hip" >&2; exit 2 ;;
 esac
 REPO=unsloth/Qwen4-35B-A3B-GGUF
 QUANT=UD-Q4_K_XL
@@ -65,7 +74,7 @@ off=$(tail -1 /sys/class/drm/card1/device/pp_od_clk_voltage)
 [[ "$off" == "-100mV" ]] || { echo "ABORT: GPU undervolt offset is $off, not -100mV (reapply it first)" >&2; exit 2; }
 
 run=(podman run --rm --name "$name" "${DEVICES[@]}" --security-opt label=disable --group-add keep-groups
-     -p "127.0.0.1:${port}:8080" -v learn-jax-cache:/cache:ro)
+     -p "127.0.0.1:${port}:8080" -v learn-jax-cache:/cache:ro "${ENTRY[@]}")
 [ "$detach" = 1 ] && run+=(-d)
 # MTP=0 turns speculative decoding off (a later --spec-type flag does not reliably override it)
 SPEC=(--spec-type draft-mtp --spec-draft-n-max 2); [ "${MTP:-1}" = 0 ] && SPEC=()

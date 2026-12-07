@@ -34,11 +34,13 @@ def _(mo):
     served models that fit. This one doesn't, and it is still usable on this machine: 300 tokens a second of
     prompt, 30 of generation. The trick is choosing *which* weights live where, and the rest of the module measures
     every setting that matters: expert placement, speculative decoding with the model's own MTP head, long context,
-    three builds of llama.cpp (Vulkan, ROCm, and Unsloth's), thinking or not, and how precisely to store the engram.
+    four builds of llama.cpp (Vulkan, ROCm prebuilt and compiled here, and Unsloth's), thinking or not, and how
+    precisely to store the engram.
 
     **You will:** read what `serve.sh` asks llama.cpp to do, flag by flag · predict what fits in VRAM, then check ·
     model generation speed as a function of placement and extrapolate to a bigger card · measure MTP, long
-    context and an 8-bit KV cache · compare Vulkan, ROCm and Unsloth's build, and test one of Unsloth's claims ·
+    context and an 8-bit KV cache · compare Vulkan, ROCm and Unsloth's build, fix ROCm's MTP by compiling for this
+    card, and test one of Unsloth's claims ·
     measure thinking against not thinking on arithmetic · show the model a photo · find out whether the engram
     table's precision changes what the model predicts, and when the bigger table is worth keeping.
     """)
@@ -263,6 +265,7 @@ def _(mo, sweep):
 def _(mo, sweep):
     _rows = [("Vulkan (ggml-org, b12973)", "vulkan-ncmoe29", "vulkan-ncmoe29-nomtp"),
              ("ROCm / HIP (ggml-org, b12973)", "rocm-ncmoe29", "rocm-ncmoe29-nomtp"),
+             ("ROCm / HIP, compiled here for gfx1102 (ROCm 10.1)", "hip-ncmoe29", "hip-ncmoe29-nomtp"),
              ("Unsloth's build (b12966, Vulkan)", "unsloth-ncmoe29", None)]
     _t = []
     for _label, _on, _off in _rows:
@@ -273,8 +276,23 @@ def _(mo, sweep):
                   f"{_off_tg} | {_r1.get('tg_tok_s', float('nan')):.1f} | {_acc} | "
                   f"{(_r1.get('vram_loaded_mib', 0) - _r1.get('vram_idle_mib', 0)) / 1024:.2f} GiB |")
     _rocm = sweep.get("rocm-ncmoe29", {})
+    _hip, _vk = sweep.get("hip-ncmoe29", {}), sweep.get("vulkan-ncmoe29", {})
+    _hipnote = "" if not _hip else f"""
+
+    **The fix: compile it for this card.** `make build-llamacpp-hip` builds the same b12973 source with HIP for
+    gfx1102 exactly, using the ROCm 10.1 SDK that ships (as pip packages) in the rocm/pytorch image the PyTorch
+    notebooks already use; `make qwen4-up BACKEND=hip` serves it. Its drafts are accepted
+    ({_hip.get('draft_accepted', 0)}/{_hip.get('draft_n', 0)}), so it keeps ROCm's prompt speed
+    ({_hip.get('pp_tok_s', 0):.0f} tokens/s) *and* gets MTP's gain: {_hip.get('tg_tok_s', 0):.1f} tokens/s generating,
+    against Vulkan's {_vk.get('tg_tok_s', 0):.1f}, for about 0.2 GiB more VRAM: the fastest of the four at both. Two checks before trusting it:
+    `test-backend-ops -o MUL_MAT` (every matrix-multiply kernel against the CPU's, 2,845 cases) passes, and its
+    next-token distributions are as close to the CPU build's as Vulkan's are (mean KL 0.022 vs 0.019 on 24 × 512
+    WikiText tokens; perplexity 5.955, 5.944 and 5.936 for HIP, Vulkan and CPU). The three backends differ from
+    each other by about that much because each rounds intermediate results its own way. Which part of ggml-org's
+    image broke the draft path (its compiler, or the GPU targets it was built for) isn't pinned down here; a
+    native build for the card you have is the first thing to try when a prebuilt backend misbehaves."""
     mo.md(f"""
-    ## 6 · Three builds of llama.cpp
+    ## 6 · Four builds of llama.cpp
 
     Same model files, same placement (12 expert layers on the GPU), same prompts. ggml-org publishes each build
     for several GPU backends; Module 27 compared Vulkan and ROCm on small models that fit. Unsloth Studio installs
@@ -292,8 +310,8 @@ def _(mo, sweep):
     model is fine (greedy output matches Vulkan's for the first ~25 tokens, then drifts as floating-point
     differences do). Only the draft path is wrong, the kind of backend-specific bug Module 54's section 9 warned
     about. And **Unsloth's build** is a little faster at generation and uses about 1 GiB less VRAM at the same
-    placement. For chatting on this machine that makes it the fastest of the three, and ROCm without MTP the best
-    for long prompts.
+    placement. Of the three prebuilt builds, that makes it the fastest for chatting, and ggml-org's ROCm without MTP
+    the best for long prompts.{_hipnote}
     """)
     return
 
@@ -467,7 +485,9 @@ def _(mo):
 
     * `NCMOE=29` (12 expert layers on the GPU) is the most that leaves 3 GB free for the desktop; with a headless
       GPU, `NCMOE=25` would fit.
-    * MTP on for Vulkan; **off** for ROCm until its draft path is fixed (check newer builds: rerun the sweep).
+    * MTP on for Vulkan and for the native HIP build, the fastest here at both prompts and generation and what
+      `make qwen4-up` serves by default (`BACKEND=vulkan` for the other); **off** for ggml-org's ROCm image, whose
+      draft path is broken.
     * Thinking on for multi-step problems, off for everything else; send it per request.
     * For a long document, an 8-bit KV cache buys back VRAM for one more expert layer at 128k.
     """)

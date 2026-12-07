@@ -26,6 +26,9 @@ build-torch: ## Build the PyTorch side-by-side image
 build-llamacpp-dev: ## Build the llama.cpp C++ toolchain image (module 54, ~1 GB)
 	podman build -t learn-jax-llamacpp-dev -f containers/Containerfile.llamacpp-dev containers
 
+build-llamacpp-hip: ## Compile llama.cpp b12973 for HIP/gfx1102 with ROCm 10.1 into the cache (module 56, ~5 min; MTP works)
+	containers/build-llamacpp-hip.sh
+
 build-unsloth: ## Build the Unsloth + PyTorch (ROCm 7.13 wheels) image (module 57, ~12 GB)
 	podman build -t learn-jax-unsloth -f containers/Containerfile.unsloth containers
 
@@ -123,9 +126,12 @@ qwen4-download-engram: ## Download a more precise Qwen4 engram table (module 56 
 
 NCMOE ?= 29
 MTP ?= 1
-qwen4-up: ## Serve Qwen4 on http://127.0.0.1:8080 (module 56): make qwen4-up [NCMOE=29] [BACKEND=vulkan|rocm] [MTP=0] [ENGRAM=Q8_0]
+# Qwen4 defaults to the native HIP build (module 56 §6: fastest, MTP works; needs make build-llamacpp-hip once).
+# BACKEND=vulkan|rocm on the command line overrides it; the shared BACKEND default above stays vulkan for the others.
+QWEN4_BACKEND = $(if $(filter command line environment,$(origin BACKEND)),$(BACKEND),hip)
+qwen4-up: ## Serve Qwen4 on http://127.0.0.1:8080 (module 56): make qwen4-up [NCMOE=29] [BACKEND=hip|vulkan|rocm] [MTP=0] [ENGRAM=Q8_0]
 	flock /tmp/learn-jax-gpu.lock true   # wait for any running GPU job first
-	NCMOE=$(NCMOE) BACKEND=$(BACKEND) MTP=$(MTP) ENGRAM=$(ENGRAM) modules/56-llamacpp-qwen4/serve.sh --detach
+	NCMOE=$(NCMOE) BACKEND=$(QWEN4_BACKEND) MTP=$(MTP) ENGRAM=$(ENGRAM) modules/56-llamacpp-qwen4/serve.sh --detach
 
 qwen4-down: ## Stop the Qwen4 server
 	modules/56-llamacpp-qwen4/serve.sh stop

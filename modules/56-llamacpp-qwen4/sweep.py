@@ -9,6 +9,7 @@ line per configuration goes to runs/56-llamacpp-qwen4/sweep.jsonl.
 Backends:
   vulkan   ggml-org's server-vulkan-b12973 image (serve.sh)
   rocm     ggml-org's server-rocm-b12973 image, the same build compiled for HIP (serve.sh BACKEND=rocm)
+  hip      the same source compiled here for gfx1102 with ROCm 10.1 (make build-llamacpp-hip; serve.sh BACKEND=hip)
   unsloth  the llama-server binary Unsloth Studio installed in ~/.unsloth (unslothai's build 12966, Vulkan), run
            directly on the host with the same flags, so the comparison is build-and-settings, not Studio's wrapper
 
@@ -57,6 +58,9 @@ CONFIGS = {
     # the same build, compiled for ROCm/HIP
     "rocm-ncmoe41":         ("rocm", 41, []),
     "rocm-ncmoe29":         ("rocm", 29, []),
+    # the same source compiled natively for gfx1102 with ROCm 10.1: does MTP work there?
+    "hip-ncmoe29":          ("hip", 29, []),
+    "hip-ncmoe29-nomtp":    ("hip", 29, NO_MTP),
     # Unsloth's build, plain and with its GPU cache for CPU-resident experts
     "unsloth-ncmoe29":      ("unsloth", 29, []),
     "unsloth-ncmoe34":      ("unsloth", 34, []),
