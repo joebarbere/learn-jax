@@ -81,6 +81,7 @@ MODULES = [
     (58, "58-heretic", "Automatic abliteration: Heretic's refinements, rebuilt and measured (2024–2026)", 12),
     (59, "59-workflows", "Everyday workflows with local models: the shell, tools, structured output, images and search", 9),
     (60, "60-model-management", "Managing models: downloads, GGUF files, LM Studio headless, fine-tune to served, and Heretic", 9),
+    (61, "61-looped-models", "Looped models: running layers again, from Universal Transformers to a looped Qwen4 (2018–2026)", 12),
 ]
 
 

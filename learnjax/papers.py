@@ -759,6 +759,16 @@ PAPERS.update({
             "Why a fine-tune is a small adapter, and why merging it into the weights is a separate step."),
          _p("Heretic: fully automatic censorship removal for language models", "Weidmann", 2025,
             "https://github.com/p-e-w/heretic", "The tool section 5 runs end to end, as its users do.")],
+    61: [_p("Universal Transformers", "Dehghani et al.", 2018, arxiv("1807.03819"),
+            "One block applied again and again, with a learned halting step: the looped transformer's origin."),
+         _p("SOLAR 10.7B: Scaling Large Language Models with Simple yet Effective Depth Up-Scaling", "Kim et al.", 2023,
+            arxiv("2312.15166"), "Copying a pretrained model's middle layers to make it deeper: section 5's file surgery."),
+         _p("Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach", "Geiping et al.", 2025,
+            arxiv("2502.05171"), "Huginn: prelude, looped core, coda; a random loop count in training, more at test."),
+         _p("Reasoning with Latent Thoughts: On the Power of Looped Transformers", "Saunshi et al.", 2025,
+            arxiv("2502.17416"), "Why a k-layer block looped L times can match a kL-layer model on reasoning tasks."),
+         _p("Scaling Latent Reasoning via Looped Language Models", "Zhu et al.", 2025, arxiv("2510.25741"),
+            "Ouro: looped models pretrained at scale, with a learned exit: the from-scratch route.")],
 })
 
 

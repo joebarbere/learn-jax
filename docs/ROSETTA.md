@@ -18,7 +18,7 @@ Each operation the course introduces, written five ways: the formula (and how pa
 - **Sequence and state-space models:** [LSTM cell](#lstm-cell), [2-D RNN sweep (MDRNN)](#2-d-rnn-sweep-mdrnn), [linear recurrence as a parallel scan](#linear-recurrence-as-a-parallel-scan), [long convolution via FFT](#long-convolution-via-fft), [decayed linear attention (recurrent form)](#decayed-linear-attention-recurrent-form), [gated delta rule](#gated-delta-rule)
 - **Generative models:** [VAE reparameterization and Gaussian KL](#vae-reparameterization-and-gaussian-kl), [diffusion forward noising](#diffusion-forward-noising), [contrastive (CLIP / InfoNCE) loss](#contrastive-clip--infonce-loss)
 - **Reinforcement learning and preferences:** [GRPO group-relative advantage](#grpo-group-relative-advantage), [DQN target and Huber loss](#dqn-target-and-huber-loss), [PUCT score (AlphaZero search)](#puct-score-alphazero-search), [Bradley–Terry reward-model loss](#bradleyterry-reward-model-loss), [DPO loss](#dpo-loss)
-- **Retrieval and evaluation:** [BM25 scoring as a sparse matrix product](#bm25-scoring-as-a-sparse-matrix-product), [reciprocal rank fusion](#reciprocal-rank-fusion), [MRR and nDCG@k](#mrr-and-ndcgk), [fraction of variance unexplained](#fraction-of-variance-unexplained), [mutual nearest-neighbour alignment](#mutual-nearest-neighbour-alignment), [logit difference](#logit-difference), [expected calibration error (ECE)](#expected-calibration-error-ece), [Brier score](#brier-score)
+- **Retrieval and evaluation:** [BM25 scoring as a sparse matrix product](#bm25-scoring-as-a-sparse-matrix-product), [reciprocal rank fusion](#reciprocal-rank-fusion), [MRR and nDCG@k](#mrr-and-ndcgk), [fraction of variance unexplained](#fraction-of-variance-unexplained), [mutual nearest-neighbour alignment](#mutual-nearest-neighbour-alignment), [logit difference](#logit-difference), [expected calibration error (ECE)](#expected-calibration-error-ece), [Brier score](#brier-score), [McNemar's exact test](#mcnemars-exact-test)
 
 ## Reading paper notation
 
@@ -10238,6 +10238,85 @@ def brier(probs, labels):
 
 - Unlike ECE it needs no bins and it also rewards accuracy: a model that always says 1/K is perfectly calibrated but scores 1 − 1/K.
 - For two classes some texts halve it, (p − o)² with p the probability of the positive class; the multi-category form here is twice that.
+
+### McNemar's exact test
+
+*Module 61.*
+
+Two models answer the same questions. Questions both get right or both get wrong say nothing about which is better; only the disagreements do. If the models were equally good, each disagreement would be a fair coin flip, so the p-value is how often a fair coin would split that many flips at least this unevenly.
+
+$$
+p = \min\Big(1,\ 2\sum_{i=0}^{\min(n_{01},\,n_{10})} \binom{m}{i} 2^{-m}\Big),\quad m = n_{01} + n_{10}
+$$
+
+**In papers:** McNemar 1947; $n_{01}$, $n_{10}$ = the off-diagonal cells of the 2×2 table of (A right?, B right?)
+
+**Shapes:** `a (n,) bool, b (n,) bool -> scalar p-value`
+
+**Python**
+
+```python
+import math
+
+import math
+
+def mcnemar_p(a, b):
+    b_only = sum(1 for x, y in zip(a, b) if y and not x)
+    a_only = sum(1 for x, y in zip(a, b) if x and not y)
+    m, k = b_only + a_only, min(b_only, a_only)
+    if m == 0:
+        return 1.0
+    return min(1.0, 2 * sum(math.comb(m, i) for i in range(k + 1)) / 2 ** m)
+```
+
+**NumPy**
+
+```python
+import numpy as np
+
+from math import comb
+
+def mcnemar_p(a, b):
+    b_only, a_only = int(np.sum(b & ~a)), int(np.sum(a & ~b))
+    m, k = b_only + a_only, min(b_only, a_only)
+    if m == 0:
+        return 1.0
+    return min(1.0, 2 * np.sum([comb(m, i) for i in range(k + 1)]) / 2.0 ** m)
+```
+
+**JAX**
+
+```python
+import jax
+import jax.numpy as jnp
+
+def mcnemar_p(a, b):
+    b_only = jnp.sum(b & ~a).astype(jnp.float32)
+    a_only = jnp.sum(a & ~b).astype(jnp.float32)
+    m, k = b_only + a_only, jnp.minimum(b_only, a_only)
+    # P(X <= k) for X ~ Binomial(m, 1/2) is the regularized incomplete beta I_{1/2}(m - k, k + 1)
+    tail = jnp.where(k >= m, 1.0, jax.scipy.special.betainc(jnp.maximum(m - k, 1.0), k + 1, 0.5))
+    return jnp.where(m == 0, 1.0, jnp.minimum(1.0, 2 * tail))
+```
+
+**PyTorch**
+
+```python
+import torch
+
+def mcnemar_p(a, b):
+    b_only, a_only = int((b & ~a).sum()), int((a & ~b).sum())
+    m, k = b_only + a_only, min(b_only, a_only)
+    if m == 0:
+        return 1.0
+    d = torch.distributions.Binomial(m, probs=torch.tensor(0.5, dtype=torch.float64))
+    return min(1.0, float(2 * d.log_prob(torch.arange(k + 1, dtype=torch.float64)).exp().sum()))
+```
+
+**Where they differ**
+
+- The common chi-squared version, (|n01 − n10| − 1)² / (n01 + n10), approximates this and is poor when there are few disagreements, the usual case when two variants of one model are compared.
+- It answers 'could these two be equally good?', not 'how much better?': report the counts too. With many comparisons (variants × benchmarks), some p < 0.05 by chance alone.
 
 ## Index by JAX name
 

@@ -297,3 +297,18 @@ def paintings() -> dict[str, dict]:
 def imagenet_classes() -> list[str]:
     """The 1,000 ImageNet-1k class names, in the order of a classifier's outputs (index 0 = 'tench')."""
     return _download(IMAGENET_CLASSES_URL, CACHE / "imagenet_classes.txt").read_text(encoding="utf-8").splitlines()
+
+
+MMLU_PRO_URL = ("https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro/resolve/b189ec765aa7ed75c8acfea42df31fdae71f97be/"
+                "data/test-00000-of-00001.parquet")
+
+
+def mmlu_pro() -> list[dict]:
+    """MMLU-Pro (Wang et al. 2024): 12,032 test questions in 14 subjects with up to ten options (A–J), harder than
+    MMLU and with fewer noisy items. Keys: question_id, question, options, answer (a letter), answer_index, category,
+    src. MIT. ~4 MB once. Module 61 uses a sample to compare looped and stock Qwen4 answers question by question."""
+    import pyarrow.parquet as pq
+
+    path = _download(MMLU_PRO_URL, CACHE / "mmlu_pro" / "test.parquet")
+    rows = pq.read_table(path).to_pylist()
+    return [{**r, "options": list(r["options"])} for r in rows]

@@ -372,4 +372,22 @@ EVENTS = [
               "(hyper-connections), small enough to run on a desktop.",
          "why_it_mattered": "Most of the frontier's 2024–2026 architecture ideas, in one open model.",
          "module": "55-qwen4-anatomy", "url": "https://huggingface.co/blog/qwen4"},
+    {"year": 2018, "title": "Universal Transformers", "who": "Dehghani, Gouws, Vinyals, Uszkoreit, Kaiser (Google)",
+         "what": "A transformer that applies one block over and over, with a learned per-position decision of when to "
+              "stop, instead of a stack of different layers.",
+         "why_it_mattered": "Depth became a loop that can run longer on harder inputs: the idea behind every "
+                            "looped and recurrent-depth model since.",
+         "module": "61-looped-models", "url": "https://arxiv.org/abs/1807.03819"},
+    {"year": 2025, "title": "Recurrent depth at scale", "who": "Geiping et al. (Huginn); Zhu et al. (Ouro)",
+         "what": "Language models pretrained with a looped core block (Huginn, 3.5B, February) and looped models "
+              "with a learned exit (Ouro, October), spending more compute per token by looping more at test time.",
+         "why_it_mattered": "Showed looping works at language-model scale, and set off retrofits of existing models.",
+         "module": "61-looped-models", "url": "https://arxiv.org/abs/2502.05171"},
+    {"year": 2026, "title": "Looped Qwen4", "who": "Jason Titus; SargeDev; Shokou1 (community)",
+         "what": "Qwen4-35B-A3B with some middle layers run two or three times per token, with small trained "
+              "adapters or none, published within days of each other in December, with benchmark claims that "
+              "independent reruns did not reproduce.",
+         "why_it_mattered": "A test case in reading benchmark claims: small suites, single runs, and a control "
+                            "that moved as much as the effect.",
+         "module": "61-looped-models", "url": "https://blog.tiltastech.com/projects/looped-qwen4-35b-recurrent-depth/"},
 ]

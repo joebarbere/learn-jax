@@ -2690,4 +2690,25 @@ TERMS: list[Term] = [
          "A plain-text format of 'name{labels} value' lines that servers expose for monitoring; llama-server's "
          "/metrics reports tokens processed, throughput and queue state.",
          "60", ("56",), ""),
+    # ---- Module 61
+    Term("looped transformer", ("looped model", "looping", "recurrent depth", "weight-tied layers", "looped LM"),
+         "A transformer that runs the same block (or the same few layers) several times in a row instead of "
+         "stacking different ones, so it can spend more computation on a token without more parameters.",
+         "61", ("14", "17"), "Dehghani et al., 2018"),
+    Term("input injection", ("re-injecting the input",),
+         "Adding the input embedding back into the stream before every pass of a looped block, so the loop can't "
+         "lose track of the question however many times it runs.",
+         "61", (), "Geiping et al., 2025"),
+    Term("depth up-scaling", ("self-merge", "layer duplication", "frankenmerge"),
+         "Making a pretrained model deeper by copying some of its layers into the stack: SOLAR's recipe (with "
+         "further training), and the community's untrained 'self-merges'.",
+         "61", ("46",), "Kim et al., 2023"),
+    Term("pointer doubling", ("pointer jumping",),
+         "Finding the end of every chain at once by replacing each pointer with its pointer's pointer: hops double "
+         "each round, so a chain of length k takes about log₂ k rounds.",
+         "61", (), "Wyllie, 1979"),
+    Term("McNemar's test", ("McNemar test", "paired test", "exact McNemar"),
+         "A test for two models scored on the same questions that looks only at the questions where they "
+         "disagree: under 'equally good', each disagreement is a fair coin flip.",
+         "61", ("21",), "Q. McNemar, 1947"),
 ]

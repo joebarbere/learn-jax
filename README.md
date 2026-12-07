@@ -200,6 +200,7 @@ it's first taught; `make rosetta-browse` opens them all in one notebook, and the
 | 58 | Automatic abliteration: Heretic's refinements, rebuilt and measured (2024–2026) | ✅ |
 | 59 | Everyday workflows with local models: the shell, tools, structured output, images and search | ✅ |
 | 60 | Managing models: downloads, GGUF files, LM Studio headless, fine-tune to served, and Heretic | ✅ |
+| 61 | Looped models: running layers again, from Universal Transformers to a looped Qwen4 (2018–2026) | ✅ |
 
 ✅ = written and verified. Part 10 retells the field's history by rebuilding its milestones; each module says which earlier module to take first.
 
@@ -253,6 +254,11 @@ creators for videos, posts and docs. Most of all:
   its methods from their published descriptions, with Jim Lai's
   [norm-preserving biprojected abliteration](https://huggingface.co/blog/grimjim/norm-preserving-biprojected-abliteration);
   no Heretic code is copied. Module 60 runs Heretic itself, unmodified, in a container (`make build-heretic`).
+- **Looped Qwen4:** Jason Titus's [Looped-Qwen4-35B-A3B](https://blog.tiltastech.com/projects/looped-qwen4-35b-recurrent-depth/)
+  (the layer range and the cross-pass mixer Module 61 simplifies) and Shokou1's
+  [looped GGUF builds](https://huggingface.co/Shokou1/looped-qwen4-35b) (the layers 20–23 block and the
+  half-strength second pass). Module 61 copies layers inside the GGUF file instead of using either release's code or
+  weights; [MMLU-Pro](https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro) by TIGER-Lab (MIT) is its question set.
 - **Data:** [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist) by Zalando Research (MIT);
   [MNIST](https://doi.org/10.1109/5.726791) by LeCun, Cortes & Burges (CC BY-SA 3.0; downloaded from Google's mirror);
   [tiny Shakespeare](https://github.com/karpathy/char-rnn) from Andrej Karpathy's char-rnn;

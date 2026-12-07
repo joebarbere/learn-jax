@@ -636,6 +636,16 @@ The papers behind each module's ideas, with a line on why each matters. Read a m
 - **[LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685)** — Hu et al., 2021. Why a fine-tune is a small adapter, and why merging it into the weights is a separate step.
 - **[Heretic: fully automatic censorship removal for language models](https://github.com/p-e-w/heretic)** — Weidmann, 2025. The tool section 5 runs end to end, as its users do.
 
+## Part 12 — Frontier architectures
+
+### 61 · Looped models: running layers again, from Universal Transformers to a looped Qwen4 (2018–2026)
+
+- **[Universal Transformers](https://arxiv.org/abs/1807.03819)** — Dehghani et al., 2018. One block applied again and again, with a learned halting step: the looped transformer's origin.
+- **[SOLAR 10.7B: Scaling Large Language Models with Simple yet Effective Depth Up-Scaling](https://arxiv.org/abs/2312.15166)** — Kim et al., 2023. Copying a pretrained model's middle layers to make it deeper: section 5's file surgery.
+- **[Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach](https://arxiv.org/abs/2502.05171)** — Geiping et al., 2025. Huginn: prelude, looped core, coda; a random loop count in training, more at test.
+- **[Reasoning with Latent Thoughts: On the Power of Looped Transformers](https://arxiv.org/abs/2502.17416)** — Saunshi et al., 2025. Why a k-layer block looped L times can match a kL-layer model on reasoning tasks.
+- **[Scaling Latent Reasoning via Looped Language Models](https://arxiv.org/abs/2510.25741)** — Zhu et al., 2025. Ouro: looped models pretrained at scale, with a learned exit: the from-scratch route.
+
 ## Books
 
 For a second pass, or a different angle. Most are free to read online from their authors; each entry says so.

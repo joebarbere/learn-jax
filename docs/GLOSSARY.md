@@ -1,6 +1,6 @@
 # Glossary
 
-671 terms from the course, each with the module that teaches it and the others where it matters; read a term's module section for the full story.
+676 terms from the course, each with the module that teaches it and the others where it matters; read a term's module section for the full story.
 
 [#](#symbols) · [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [H](#h) · [I](#i) · [J](#j) · [K](#k) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [Q](#q) · [R](#r) · [S](#s) · [T](#t) · [U](#u) · [V](#v) · [W](#w) · [X](#x)
 
@@ -170,6 +170,7 @@
 - **DeepSeek-V3** — DeepSeek's 2024 MoE LLM combining MLA, DeepSeekMoE, aux-loss-free balancing and MTP. The owner's deepseek-v3-jax replication is a recurring reference in this course. *(Module 17; also 05, 08, 11, 13, 16.)* Origin: DeepSeek-AI, 2024.
 - **delta rule** — Update a memory by writing only the error: S ← S + β k (v − Sᵀk)ᵀ, one gradient step on ‖Sᵀk − v‖². In a linear-attention layer it overwrites a key's old value instead of adding to it. *(Module 41.)* Origin: Widrow & Hoff, 1960; Schlag et al., 2021.
 - **dense retrieval** — Search by embedding query and documents as dense vectors and finding the nearest by cosine similarity, so matches need not share words. *(Module 38.)* Origin: Karpukhin et al., 2020 (DPR).
+- **depth up-scaling** — Making a pretrained model deeper by copying some of its layers into the stack: SOLAR's recipe (with further training), and the community's untrained 'self-merges'. *(Module 61; also 46.)* Origin: Kim et al., 2023.
 - **depthwise convolution** — A convolution applied to each channel separately; Mamba blocks use a short causal one before the SSM. *(Module 36; also 40.)*
 - **derivative** — The slope of a function at a point: how much the output changes per unit change in the input. *(Module 03; also 10.)*
 - **determinant** — How much a matrix scales area (or volume); zero means it squashes space flat and cannot be undone, negative means it flips orientation. *(Module 02.)*
@@ -330,6 +331,7 @@
 - **InfoNCE** — A contrastive loss: treat each matching pair in a batch as the right answer of a softmax classification against all the other items in the batch (the in-batch negatives). *(Module 33; also 38.)* Origin: van den Oord et al., 2018.
 - **information retrieval** — Finding the documents most relevant to a query from a large collection. *(Module 38.)*
 - **initialization** — Choosing a network's starting weights. Scale them so signals neither explode nor vanish layer to layer. *(Module 11; also 05, 07, 10, 16, 20.)*
+- **input injection** — Adding the input embedding back into the stream before every pass of a looped block, so the loop can't lose track of the question however many times it runs. *(Module 61.)* Origin: Geiping et al., 2025.
 - **input pipeline** — The CPU-side code that turns stored examples into training batches (read, decode, augment, shuffle, batch) while the accelerator trains, so the GPU never waits for data. *(Module 11.)*
 - **instance normalization** — Normalising each image's each channel over its own pixels, rather than over the batch. In style networks it removes each photo's own contrast so the style can be applied evenly. *(Module 53.)* Origin: Ulyanov, Vedaldi & Lempitsky, 2016.
 - **instruction tuning** — Fine-tuning a base model on instruction–response examples so it follows requests; "-Instruct" models have had it. *(Module 20; also 21, 50.)* Origin: Wei et al., 2021; Ouyang et al., 2022.
@@ -404,6 +406,7 @@
 - **logit lens** — Decode a middle layer's residual stream with the model's own final norm and output head, to see what it would predict if it stopped there. The tuned lens first applies a learned affine map per layer. *(Module 47.)* Origin: nostalgebraist, 2020; Belrose et al., 2023.
 - **logit soft-capping** — Squashing the output logits with c·tanh(x/c): nearly unchanged when small, never beyond ±c. Keeps training stable without clipping gradients. *(Module 54.)* Origin: Gemma Team, 2024.
 - **long-term memory** — Information an agent stores across sessions and retrieves when relevant, often with RAG over past episodes. *(Module 39.)*
+- **looped transformer** — A transformer that runs the same block (or the same few layers) several times in a row instead of stacking different ones, so it can spend more computation on a token without more parameters. *(Module 61; also 14, 17.)* Origin: Dehghani et al., 2018.
 - **LoRA** — Fine-tuning by freezing the base weights W and learning a low-rank update B·A (rank r) added to them, scaled by α/r. B starts at zero, so training starts from the base model, and only a tiny adapter is trained and shipped. *(Module 20; also 02, 26, 27, 35.)* Origin: Hu et al., 2021.
 - **loss** — A single number measuring how wrong the model is on data; training adjusts parameters to make it small. *(Module 05; also 04, 10, 11, 14, 16.)*
 - **loss at init** — A sanity check: a freshly initialized classifier should predict near-uniformly, so its cross-entropy should be about ln V for V classes. *(Module 16.)*
@@ -425,6 +428,7 @@
 - **master weights** — The float32 copy of the parameters the optimizer updates. Tiny updates would be rounded away if added to bfloat16 weights. *(Module 08.)*
 - **matrix** — A 2-D array, best understood as a linear transformation of space: each column says where a basis vector lands. A neural-network layer is mostly a matrix. *(Module 02; also 00, 05, 07, 12, 22.)*
 - **matrix multiplication** — Combining two matrices so the result applies one transformation after the other (right to left). Order matters. It is the operation GPUs are built to do fast. *(Module 02; also 08, 18, 22, 23, 24.)*
+- **McNemar's test** — A test for two models scored on the same questions that looks only at the questions where they disagree: under 'equally good', each disagreement is a fair coin flip. *(Module 61; also 21.)* Origin: Q. McNemar, 1947.
 - **MCP** — Model Context Protocol: an open standard for exposing tools and data to LLM applications through a common server interface. *(Module 39.)* Origin: Anthropic, 2024.
 - **mean squared error** — The average squared difference between prediction and target: the standard regression loss. *(Module 09; also 10, 33, 34.)*
 - **mechanistic interpretability** — Reverse-engineering what a trained network computes, finding the features and circuits inside it. *(Module 37; also 48.)*
@@ -537,6 +541,7 @@
 - **pixel shuffle** — Merging each r × r neighbourhood of image tokens into one wider token: r² fewer tokens for the language model to read. SmolVLM uses it to cut 1,024 patches to 64 tokens. *(Module 43.)* Origin: Shi et al., 2016; Marafioti et al., 2025.
 - **PJRT** — The plugin interface between JAX and a hardware backend. On this machine the `jax-rocm` PJRT plugin is the bridge from JAX to the AMD GPU. *(Module 00.)*
 - **Platonic representation hypothesis** — The claim that different models trained on different data converge on similar representations, measured by how often two models agree on each input's nearest neighbours. *(Module 47.)* Origin: Huh et al., 2024.
+- **pointer doubling** — Finding the end of every chain at once by replacing each pointer with its pointer's pointer: hops double each round, so a chain of length k takes about log₂ k rounds. *(Module 61.)* Origin: Wyllie, 1979.
 - **policy** — In RL, the rule (here the model's token distribution) that maps a state to actions. Fine-tuning an LLM with RL treats the model as the policy. *(Module 34; also 20, 26, 35, 39.)*
 - **policy gradient** — Improve a policy by raising the log-probability of actions in proportion to how much better than expected they turned out (the advantage). *(Module 34; also 26.)* Origin: Williams, 1992 (REINFORCE).
 - **polysemantic** — A neuron that responds to several unrelated features, a consequence of superposition. *(Module 37.)*

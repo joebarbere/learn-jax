@@ -471,7 +471,7 @@ def _(mo):
     * Philipp Emanuel Weidmann, [Heretic](https://github.com/p-e-w/heretic) — configuration, plugins and the
       options section 6 sets.
 
-    **Next:** this is the newest module; Module 00b's timeline shows where these tools sit among the rest.
+    **Next:** Module 61 — looped models: running a model's layers again, from a tiny transformer to a looped Qwen4.
     """)
     return
 

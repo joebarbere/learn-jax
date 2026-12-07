@@ -1473,3 +1473,64 @@ ENTRIES += [
               "multi-category form here is twice that.")),
       module="52"),
 ]
+
+
+def _mcnemar_inputs(r: np.random.Generator) -> dict:
+    a = r.random(300) < 0.7
+    flip = r.random(300) < 0.12
+    return {"a": a, "b": np.where(flip, ~a, a) | (r.random(300) < 0.04)}
+
+
+ENTRIES += [
+    E("McNemar's exact test", "Retrieval and evaluation",
+      "Two models answer the same questions. Questions both get right or both get wrong say nothing about which is "
+      "better; only the disagreements do. If the models were equally good, each disagreement would be a fair coin "
+      "flip, so the p-value is how often a fair coin would split that many flips at least this unevenly.",
+      r"p = \min\Big(1,\ 2\sum_{i=0}^{\min(n_{01},\,n_{10})} \binom{m}{i} 2^{-m}\Big),\quad m = n_{01} + n_{10}",
+      r"McNemar 1947; $n_{01}$, $n_{10}$ = the off-diagonal cells of the 2×2 table of (A right?, B right?)",
+      "a (n,) bool, b (n,) bool -> scalar p-value", "mcnemar_p(a, b)", _mcnemar_inputs,
+      python="""
+        import math
+
+        def mcnemar_p(a, b):
+            b_only = sum(1 for x, y in zip(a, b) if y and not x)
+            a_only = sum(1 for x, y in zip(a, b) if x and not y)
+            m, k = b_only + a_only, min(b_only, a_only)
+            if m == 0:
+                return 1.0
+            return min(1.0, 2 * sum(math.comb(m, i) for i in range(k + 1)) / 2 ** m)
+      """,
+      numpy="""
+        from math import comb
+
+        def mcnemar_p(a, b):
+            b_only, a_only = int(np.sum(b & ~a)), int(np.sum(a & ~b))
+            m, k = b_only + a_only, min(b_only, a_only)
+            if m == 0:
+                return 1.0
+            return min(1.0, 2 * np.sum([comb(m, i) for i in range(k + 1)]) / 2.0 ** m)
+      """,
+      jax="""
+        def mcnemar_p(a, b):
+            b_only = jnp.sum(b & ~a).astype(jnp.float32)
+            a_only = jnp.sum(a & ~b).astype(jnp.float32)
+            m, k = b_only + a_only, jnp.minimum(b_only, a_only)
+            # P(X <= k) for X ~ Binomial(m, 1/2) is the regularized incomplete beta I_{1/2}(m - k, k + 1)
+            tail = jnp.where(k >= m, 1.0, jax.scipy.special.betainc(jnp.maximum(m - k, 1.0), k + 1, 0.5))
+            return jnp.where(m == 0, 1.0, jnp.minimum(1.0, 2 * tail))
+      """,
+      torch="""
+        def mcnemar_p(a, b):
+            b_only, a_only = int((b & ~a).sum()), int((a & ~b).sum())
+            m, k = b_only + a_only, min(b_only, a_only)
+            if m == 0:
+                return 1.0
+            d = torch.distributions.Binomial(m, probs=torch.tensor(0.5, dtype=torch.float64))
+            return min(1.0, float(2 * d.log_prob(torch.arange(k + 1, dtype=torch.float64)).exp().sum()))
+      """,
+      notes=(("The common chi-squared version, (|n01 − n10| − 1)² / (n01 + n10), approximates this and is poor when "
+              "there are few disagreements, the usual case when two variants of one model are compared."),
+             ("It answers 'could these two be equally good?', not 'how much better?': report the counts too. With "
+              "many comparisons (variants × benchmarks), some p < 0.05 by chance alone.")),
+      module="61"),
+]

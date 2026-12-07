@@ -31,7 +31,8 @@ esac
 REPO=unsloth/Qwen4-35B-A3B-GGUF
 QUANT=UD-Q4_K_XL
 D=/cache/gguf/qwen4
-MODEL=$D/$QUANT/Qwen4-35B-A3B-$QUANT-00001-of-00002.gguf
+# MODEL=/cache/... serves another GGUF with the same placement (Module 61 serves looped copies this way)
+MODEL=${MODEL:-$D/$QUANT/Qwen4-35B-A3B-$QUANT-00001-of-00002.gguf}
 here="$(cd "$(dirname "$0")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
 
 name=learn-jax-qwen4; port=8080; detach=0
