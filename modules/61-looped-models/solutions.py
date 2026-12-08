@@ -37,3 +37,9 @@ def mcnemar(a_correct, b_correct):
     k = min(b_only, a_only)
     tail = sum(math.comb(m, i) for i in range(k + 1)) / 2 ** m
     return {"b_only": b_only, "a_only": a_only, "p": min(1.0, 2 * tail)}
+
+
+def capped_accuracy(correct, tokens, caps):
+    correct, tokens = np.asarray(correct, bool), np.asarray(tokens)
+    caps = np.asarray(caps).reshape(-1, 1)
+    return (correct[None, :] & (tokens[None, :] <= caps)).mean(axis=1).astype(np.float64)

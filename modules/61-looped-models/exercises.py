@@ -3,7 +3,8 @@
 Replace each `raise NotImplementedError` with your code, then run `make test N=61`. The lesson compares your
 `pointer_jump` with what the tiny looped transformer learned, builds Qwen's looped layer orders with your
 `layer_schedule`, prices each loop with your `cost_ratio`, checks your `cross_pass_mix` against the trained adapter,
-and decides which looped Qwen4 differences are more than noise with your `mcnemar`.
+decides which looped Qwen4 differences are more than noise with your `mcnemar`, and measures how a token limit
+tilts a comparison with your `capped_accuracy`.
 
 NumPy in, NumPy (or plain Python) out, except `cross_pass_mix`, which takes and returns jax arrays.
 """
@@ -73,5 +74,19 @@ def mcnemar(a_correct, b_correct):
         p = min(1, 2 · P(X ≤ min(b_only, a_only))),   X ~ Binomial(m, 1/2).
     Return a dict {"b_only": int, "a_only": int, "p": float}. With no disagreements, p = 1.0.
     Example: b_only=1, a_only=9 → p = 2·(1 + 10)/1024 = 0.0215.
+    """
+    raise NotImplementedError
+
+
+# ---------------------------------------------------------------- 6. what the token limit does to a score
+def capped_accuracy(correct, tokens, caps):
+    """Accuracy of a thinking model at several token limits, from one run with a generous limit.
+
+    correct: (n,) bool, question i answered right in that run. tokens: (n,) int, the tokens the answer took
+    (thinking included). caps: (k,) int, the limits to try. A question counts as right under limit c only if it was
+    right AND took at most c tokens (tokens == c still counts: the answer fit). Return a (k,) float64 array of the
+    fraction of the n questions right under each limit. Accuracy never falls as the limit rises, and for any limit
+    at or above tokens.max() it equals correct.mean().
+    Example: correct = [T, T, F, T], tokens = [100, 900, 50, 400], caps = [100, 500, 1000] → [0.25, 0.5, 0.75].
     """
     raise NotImplementedError

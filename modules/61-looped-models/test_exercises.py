@@ -89,3 +89,22 @@ def test_mcnemar_symmetric_and_no_disagreement(impl):
     assert impl.mcnemar(a, a) == {"b_only": 0, "a_only": 0, "p": 1.0}
     r = impl.mcnemar(np.array([True, False]), np.array([False, True]))
     assert r["p"] == pytest.approx(1.0)                                         # 1 vs 1: capped at 1
+
+
+# ---------------------------------------------------------------- capped_accuracy
+def test_capped_accuracy_example(impl):
+    r = impl.capped_accuracy([True, True, False, True], [100, 900, 50, 400], [100, 500, 1000])
+    np.testing.assert_allclose(np.asarray(r, np.float64), [0.25, 0.5, 0.75])
+
+
+def test_capped_accuracy_monotone_and_limits(impl):
+    rng = np.random.default_rng(61)
+    correct = rng.random(500) < 0.7
+    tokens = rng.integers(10, 5000, 500)
+    caps = np.array([0, 9, 10, 1000, 2500, 4999, 5000, 10**6])
+    r = np.asarray(impl.capped_accuracy(correct, tokens, caps), np.float64)
+    assert r.shape == (8,)
+    assert np.all(np.diff(r) >= 0)
+    assert r[0] == r[1] == 0.0                                                  # nothing fits
+    assert r[-1] == pytest.approx(correct.mean()) and r[-2] == pytest.approx(correct.mean())
+    assert r[2] == pytest.approx(np.mean(correct & (tokens == 10)))             # tokens == cap fits

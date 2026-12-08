@@ -700,7 +700,8 @@ def _(ex, lj, mo, np):
     mo.md(f"""
     ## 6 · Reading the published numbers
 
-    Every release came with numbers, and the numbers disagree. What each one reports, as of 6 December 2026:
+    Every release came with numbers, and the numbers disagree. What each one reported as of 6 December 2026 (the
+    first row has since been withdrawn; see the update below):
 
     | source | comparison | result |
     |---|---|---|
@@ -723,12 +724,23 @@ def _(ex, lj, mo, np):
     requests ran at once flipped 10–12 of 110 answers per model. A test can't tell a loop's effect from noise of
     the same size, and the larger rerun (475 attempts per arm) found a tie.
 
+    **Update, 7 December 2026.** Titus re-tested with 3 random seeds per math and coding problem, and with "a fair
+    wrap-up prompt before the token limit" for every model. Three passes now *tie* stock: 82.6% vs 82.0% averaged
+    over his 8 benchmarks, 66.7% vs 65.0% on LiveCodeBench v6. Independent replications agree (chenjiel: 71.7% looped
+    vs 70.9% stock on all 454 LiveCodeBench problems). In his words, the +18.3-point jump "came from single-run luck
+    plus context-limit cutoffs penalizing stock Qwen 4 when it hadn't finished thinking." Both causes are on the list
+    below: the first is the noise the d = 1 control had already measured; the second is the token limit, and the
+    exercise after this section measures what a limit does to a comparison.
+
     What to ask of a benchmark claim, looped or not:
 
     * **A control run through the same pipeline**, and its spread: the floor any effect must clear.
     * **Paired counts** (fixed / broken), not just two accuracies, and a test on them; several runs or greedy
       decoding when the test assumes fixed answers.
     * **How many comparisons were made.** Eight suites × three settings is 24 chances for one p < 0.05.
+    * **The token limit.** A thinking model that hasn't finished when the limit arrives is scored wrong, so a limit
+      favours whichever model thinks less, by an amount that depends on the limit, not on the models. Ask for the
+      limit, how many answers hit it, and whether the comparison survives a larger one.
     * **The cost.** Every looped variant here is slower per token, and some use more tokens.
 
     Section 5's comparison was built to answer these: the stock file and each looped file read the same 400
@@ -743,7 +755,91 @@ def _(ex, lj, mo, np):
     training data, not from the loop. None of this rules out that Titus's adapter, trained on his data, helps on his
     tasks; it says what evidence would show it: a matched no-loop control, paired counts over repeated or greedy
     runs, and the cost per answer.
+
+    Titus's update moves the claim from accuracy to efficiency: on structured planning and bug repair, the same
+    97.5–98.8% accuracy "in half the thinking tokens", about 9% faster in wall-clock time; on hard math and coding,
+    median thinking 15–24% shorter, unsolved problems still running to the limit, and 3 passes about 1.8× slower
+    for the same score. **This module has not tested that.** His adapter needs his vLLM plugin or Apple Silicon,
+    and llama.cpp can't run its mixers, so none of section 5's files has it. What section 5 did measure points the
+    other way for a loop *without* an adapter: 1.7× the thinking tokens. The evidence that would settle the
+    efficiency claim is the same as for accuracy: the same comparison with the adapter trained but the second pass
+    off (section 4's control), and the stock model with a shorter thinking budget, since his own table shows stock
+    at "low" effort losing 6–9 points, a cheaper baseline to beat than full effort.
     """)
+    return
+
+
+@app.cell
+def _(ex, lj, mo, np, plt, q4):
+    # 1. the two models of section 5 at shorter limits: the same 24 thinking runs, re-scored
+    _caps = np.array([500, 1000, 2000, 4000, 8000])
+    _have = all(n in q4 and "think" in q4[n] for n in ("stock", "loop20-24x2"))
+    _real = {}
+    _first = None
+    for _n in ("stock", "loop20-24x2") if _have else ():
+        _rows = q4[_n]["think"]["rows"]
+        _a = lj.attempt(ex.capped_accuracy, [r["correct"] for r in _rows], [r["tokens"] for r in _rows], _caps)
+        _first = _first or _a
+        if _a.ok:
+            _real[_n] = np.asarray(_a.value)
+    # 2. a simulation: two models that would answer exactly as well given room, one thinking 1.7x as long
+    _rng = np.random.default_rng(61)
+    _n_q = 4000
+    _right = _rng.random(_n_q) < 0.8
+    _base = _rng.lognormal(np.log(2500), 0.9, _n_q)
+    _tok = {"short thinker": _base, "1.7× as long": 1.7 * _base}
+    _sim_caps = np.array([1000, 2000, 4000, 8000, 16000, 28672, 65536, 131072])
+    _sim = {}
+    for _n, _t in _tok.items():
+        _a = lj.attempt(ex.capped_accuracy, _right, _t.astype(int), _sim_caps)
+        if _a.ok:
+            _sim[_n] = np.asarray(_a.value)
+    _intro = mo.md(r"""
+    **Your turn:** `capped_accuracy`: re-score one run at shorter token limits. An answer that needed more tokens
+    than the limit would not have been written, so it counts as wrong. First section 5's 24 thinking questions,
+    run once with an 8,000-token limit:
+    """)
+    _out = [_intro, _first.view(mo) if _first else mo.md("")]
+    if len(_real) == 2:
+        _out.append(mo.md("| limit | " + " | ".join(f"{c:,}" for c in _caps) + " |\n|---|" + "---|" * len(_caps) + "\n"
+                          + "\n".join(f"| {n} | " + " | ".join(f"{round(24 * v)}/24" for v in _real[n]) + " |"
+                                       for n in _real)))
+    _rl = q4["loop20-24x2"]["think"]["rows"] if _have else []
+    _rs = q4["stock"]["think"]["rows"] if _have else []
+    _m, _ml = sum(not r["correct"] for r in _rl), sum(r["finish"] == "length" for r in _rl)
+    _sm, _sl = sum(not r["correct"] for r in _rs), sum(r["finish"] == "length" for r in _rs)
+    if len(_sim) == 2:
+        _fig, _ax = plt.subplots(figsize=(6.5, 3))
+        for _n, _v in _sim.items():
+            _ax.plot(_sim_caps, 100 * _v, marker="o", label=_n)
+        _ax.axhline(100 * _right.mean(), color="gray", ls=":", lw=1, label="accuracy with no limit (both)")
+        _ax.axvline(28672, color="gray", lw=0.8)
+        _ax.text(28672 * 1.08, 12, "Titus's v1.0 limit", fontsize=8, color="gray")
+        _ax.set_xscale("log")
+        _ax.set_xlabel("token limit")
+        _ax.set_ylabel("% right")
+        _ax.set_ylim(0, 100)
+        _ax.legend(fontsize=8, loc="lower right")
+        _gap = {int(c): 100 * (_sim["short thinker"][i] - _sim["1.7× as long"][i]) for i, c in enumerate(_sim_caps)}
+        _out += [mo.md(f"""
+    Then a simulation that isolates the limit. {_n_q:,} questions; both models would get exactly the same
+    {100 * _right.mean():.0f}% right if allowed to finish; the second needs 1.7× the tokens of the first on every
+    question (section 5's ratio), with lengths spread like real thinking traces (log-normal, median 2,500):
+    """), _fig, mo.md(f"""
+    Identical models, as far as answers go, and the limit alone separates them: {_gap[4000]:.1f} points at 4,000
+    tokens, {_gap[16000]:.1f} at 16,000, {_gap[28672]:.1f} at 28,672. The gap is widest where the limit falls among
+    the traces and vanishes once it is far above nearly all of them. That makes a 28,672-token limit look safe here
+    only because these traces are short (median 2,500): hard competition problems run far longer, and Titus's update
+    says his unsolved ones "think all the way to the token limit". A gap between two runs under one limit, of any
+    size, is partly a measurement of thinking length, and nothing in the accuracy alone says how much.
+
+    In section 5 the looped file was the longer thinker and the limit counted against it: {_ml} of its {_m} misses
+    were runs that never finished (stock's: {_sl} of {_sm}). In Titus's first test it went the other way, by his account: stock Qwen 4, cut
+    off "when it hadn't finished thinking", lost points the looped model didn't. Neither run can say what either
+    model would have answered with more room. The fixes are the ones his re-test used: a limit few answers reach,
+    a prompt to wrap up before it, and a count of how many hit it, reported next to the accuracy.
+    """)]
+    mo.vstack(_out)
     return
 
 
