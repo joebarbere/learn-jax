@@ -74,6 +74,17 @@ CONFIGS = {
     "hip-hipblaslt":        ("hip", 29, ["ENV:ROCBLAS_USE_HIPBLASLT=1"]),
     "hip-nommap":           ("hip", 29, ["--load-mode", "none"]),
     "hip-poll100":          ("hip", 29, ["--poll", "100"]),
+    # 64k context (Hermes Agent's minimum) on llama.cpp b13097, for a daily driver: stock Q4 vs SC117's abliterated
+    # 3-bit files (serve.sh MODEL_SET). "SH:NAME=value" sets serve.sh's environment. NCMOE chosen from the GGUF's
+    # per-layer expert sizes for ~1 GB of margin under the watchdog.
+    "b13097-q4-32k":        ("hip", 30, ["SH:LLAMA_TAG=b13097"]),   # today's default settings, newer build
+    "b13097-q4-64k":        ("hip", 32, ["SH:LLAMA_TAG=b13097", "-c", "65536"]),
+    "abl-q3-64k-ncmoe30":   ("hip", 30, ["SH:MODEL_SET=abl-q3", "-c", "65536"]),
+    "abl-q3-64k-ncmoe29":   ("hip", 29, ["SH:MODEL_SET=abl-q3", "-c", "65536"]),
+    "abl-q3-128k-kvq8":     ("hip", 30, ["SH:MODEL_SET=abl-q3", "-c", "131072", "-ctk", "q8_0", "-ctv", "q8_0"]),
+    "gsq-iq3-64k-ncmoe27":  ("hip", 27, ["SH:MODEL_SET=gsq-iq3", "-c", "65536"]),
+    "gsq-iq3-64k-ncmoe26":  ("hip", 26, ["SH:MODEL_SET=gsq-iq3", "-c", "65536"]),
+    "gsq-iq3-128k-kvq8":    ("hip", 29, ["SH:MODEL_SET=gsq-iq3", "-c", "131072", "-ctk", "q8_0", "-ctv", "q8_0"]),
     # Unsloth's build, plain and with its GPU cache for CPU-resident experts
     "unsloth-ncmoe29":      ("unsloth", 29, []),
     "unsloth-ncmoe34":      ("unsloth", 34, []),
@@ -92,8 +103,10 @@ class Server:
     def __init__(self, backend: str, ncmoe: int, flags: list[str]):
         self.mtp = "MTP=0" not in flags
         self.env = " ".join(f[4:] for f in flags if f.startswith("ENV:"))   # "ENV:NAME=value" → inside the container
+        self.sh = dict(f[3:].split("=", 1) for f in flags if f.startswith("SH:"))   # "SH:NAME=value" → serve.sh
         self.backend, self.ncmoe = backend, ncmoe
-        self.flags = [f for f in flags if f != "MTP=0" and not f.startswith("ENV:")]
+        self.flags = [f for f in flags if f != "MTP=0" and not f.startswith(("ENV:", "SH:"))]
+        self.peak = 0.0
         self.proc = None
 
     def start(self) -> float:
@@ -110,10 +123,11 @@ class Server:
             threading.Thread(target=self._guard, args=(self.proc,), daemon=True).start()
         else:
             env = {**os.environ, "BACKEND": self.backend, "NCMOE": str(self.ncmoe), "MTP": "1" if self.mtp else "0",
-                   "SERVE_ENV": self.env}
+                   "SERVE_ENV": self.env, **self.sh}
             # no pipes: serve.sh's watchdog keeps running in the background and would hold a captured pipe open
             subprocess.run([str(HERE / "serve.sh"), "--detach", "--name", NAME, "--port", str(PORT), "--", *self.flags],
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+        threading.Thread(target=self._peak, daemon=True).start()
         t0 = time.time()
         while time.time() - t0 < 900:
             self.watchdog()
@@ -136,6 +150,12 @@ class Server:
                 return
             time.sleep(0.5)
 
+    def _peak(self):  # VRAM in use, sampled every 0.2 s while the server runs (prompt batches peak between samples)
+        time.sleep(1)
+        while self.running():
+            self.peak = max(self.peak, vram_mib())
+            time.sleep(0.2)
+
     def running(self) -> bool:
         if self.backend == "unsloth":
             return self.proc is not None and self.proc.poll() is None
@@ -143,6 +163,7 @@ class Server:
         return r.stdout.strip() == "true"
 
     def watchdog(self):
+        self.peak = max(self.peak, vram_mib())
         if vram_mib() > VRAM_LIMIT_MIB:
             self.stop()
             raise RuntimeError(f"watchdog: VRAM above {VRAM_LIMIT_MIB} MiB, server stopped")
@@ -221,6 +242,7 @@ def main():
             row.update(measure(srv, a.gen_runs, a.copy_task))
             row["gen_runs"] = a.gen_runs
             row["vram_after_mib"] = round(vram_mib())
+            row["vram_peak_mib"] = round(srv.peak)
         except Exception as e:  # noqa: BLE001  (record the failure and move on)
             row["error"] = str(e)[-1000:]
         finally:

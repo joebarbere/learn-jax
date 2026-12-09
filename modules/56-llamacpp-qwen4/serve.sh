@@ -31,10 +31,12 @@ case "${BACKEND:-vulkan}" in
           DEVICES=(--device /dev/kfd --device /dev/dri) ;;
   hip)    IMAGE="docker.io/rocm/pytorch:rocm10.1.0_ubuntu24.04_py3.12_pytorch_release_2.14.0"
           DEVICES=(--device /dev/kfd --device /dev/dri)
-          ENTRY=(--entrypoint /cache/llama.cpp/build-hip-b12973/run-server.sh)
-          hb=$(podman volume inspect learn-jax-cache -f '{{.Mountpoint}}' 2>/dev/null)/llama.cpp/build-hip-b12973/run-server.sh
+          # LLAMA_TAG picks the build (make build-llamacpp-hip LLAMA_TAG=...); the MODEL_SET files need b13077+
+          LT=${LLAMA_TAG:-b12973}; [ -n "${MODEL_SET:-}" ] && LT=${LLAMA_TAG:-b13097}
+          ENTRY=(--entrypoint /cache/llama.cpp/build-hip-$LT/run-server.sh)
+          hb=$(podman volume inspect learn-jax-cache -f '{{.Mountpoint}}' 2>/dev/null)/llama.cpp/build-hip-$LT/run-server.sh
           [[ "${1:-}" == download* || "${1:-}" == stop || -x "$hb" ]] || {
-            echo "no native HIP build: make build-llamacpp-hip" >&2; exit 2; } ;;
+            echo "no native HIP build for $LT: make build-llamacpp-hip LLAMA_TAG=$LT" >&2; exit 2; } ;;
   *) echo "BACKEND must be vulkan, rocm or hip" >&2; exit 2 ;;
 esac
 REPO=unsloth/Qwen4-35B-A3B-GGUF
@@ -42,6 +44,22 @@ QUANT=UD-Q4_K_XL
 D=/cache/gguf/qwen4
 # MODEL=/cache/... serves another GGUF with the same placement (Module 61 serves looped copies this way)
 MODEL=${MODEL:-$D/$QUANT/Qwen4-35B-A3B-$QUANT-00001-of-00002.gguf}
+MMPROJ=$D/mmproj-BF16.gguf
+# MODEL_SET picks one of SC117's abliterated Qwen4 files (same architecture and placement; need LLAMA_TAG b13077+,
+# default b13097, because their MTP layer was grafted on 2026-12-07; "research only" per their cards):
+#   abl-q3   SC117/Qwen4-35B-A3B-abliterated-UD-GGUF, UD-Q3_K_XL (19.4 GB + the same 11.5 GB engram shard as ours)
+#   gsq-iq3  SC117/Qwen4-35B-A3B-abliterated-GSQ-RCO-GGUF, IQ3_XXS (15.5 GB, engram table loaded with --ple)
+# Both reuse this cache's vision tower and engram table (byte-identical: hard links, not copies).
+PLE=()
+case "${MODEL_SET:-}" in
+  "") ;;
+  abl-q3)  MODEL=/cache/gguf/qwen4-abl/UD-Q3_K_XL/Qwen4-35B-A3B-abliterated-UD-Q3_K_XL-00001-of-00002.gguf
+           MMPROJ=/cache/gguf/qwen4-abl/mmproj-BF16.gguf ;;
+  gsq-iq3) MODEL=/cache/gguf/qwen4-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-abliterated-00001-of-00002.gguf
+           MMPROJ=/cache/gguf/qwen4-gsq/mmproj-BF16.gguf
+           PLE=(--ple /cache/gguf/qwen4-gsq/Qwen4-35B-A3B-engram-IQ4_NL.gguf) ;;
+  *) echo "MODEL_SET must be abl-q3 or gsq-iq3" >&2; exit 2 ;;
+esac
 here="$(cd "$(dirname "$0")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
 
 name=learn-jax-qwen4; port=8080; detach=0
@@ -93,11 +111,13 @@ for kv in ${SERVE_ENV:-}; do run+=(-e "$kv"); done
 # BACKEND=hip, +0.3 GB VRAM; 2048 crossed the 14 GB watchdog). make qwen4-up passes UBATCH and NCMOE (defaults 512
 # and 30, chosen for VRAM margin: see the table in the Makefile).
 UB=(); [ -n "${UBATCH:-}" ] && UB=(-ub "$UBATCH")
+# KV=q8_0 stores the KV cache in 8 bits: about half the VRAM per token of context (only the 10 attention layers keep
+# one). Measured with MODEL_SET=abl-q3: 128k at q8_0 peaks 0.65 GB above 64k at f16, generation -5%.
+KVQ=(); [ -n "${KV:-}" ] && KVQ=(-ctk "$KV" -ctv "$KV")
 # MTP=0 turns speculative decoding off (a later --spec-type flag does not reliably override it)
 SPEC=(--spec-type draft-mtp --spec-draft-n-max 2); [ "${MTP:-1}" = 0 ] && SPEC=()
 # ENGRAM=Q8_0|Q5_1|BF16 loads that table with --ple in place of the IQ4_NL one bundled in the second file.
 # It stays in system RAM either way (-ot below), so it costs RAM and disk, not VRAM or speed.
-PLE=()
 if [ -n "${ENGRAM:-}" ] && [ "${ENGRAM}" != IQ4_NL ]; then
   f="engram/Qwen4-35B-A3B-engram-${ENGRAM}.gguf_file"
   host=$(podman volume inspect learn-jax-cache -f '{{.Mountpoint}}')/gguf/qwen4/$f
@@ -116,9 +136,9 @@ podman rm -f "$name" >/dev/null 2>&1 || true
     sleep 0.5
   done ) </dev/null >/dev/null 2>>"${TMPDIR:-/tmp}/serve-qwen4-watchdog.log" &
 "${run[@]}" "$IMAGE" --host 0.0.0.0 --port 8080 \
-  -m "$MODEL" --mmproj "$D/mmproj-BF16.gguf" --alias qwen4-35b-a3b --jinja --metrics \
+  -m "$MODEL" --mmproj "$MMPROJ" --alias qwen4-35b-a3b --jinja --metrics \
   --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU \
   -c "${CTX:-32768}" --fit off -ngl 999 --n-cpu-moe "${NCMOE:-41}" \
-  "${SPEC[@]}" "${PLE[@]}" "${UB[@]}" \
+  "${SPEC[@]}" "${PLE[@]}" "${UB[@]}" "${KVQ[@]}" \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
   "$@"

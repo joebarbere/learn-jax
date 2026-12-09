@@ -26,8 +26,8 @@ build-torch: ## Build the PyTorch side-by-side image
 build-llamacpp-dev: ## Build the llama.cpp C++ toolchain image (module 54, ~1 GB)
 	podman build -t learn-jax-llamacpp-dev -f containers/Containerfile.llamacpp-dev containers
 
-build-llamacpp-hip: ## Compile llama.cpp b12973 for HIP/gfx1102 with ROCm 10.1 into the cache (module 56, ~5 min; MTP works)
-	containers/build-llamacpp-hip.sh
+build-llamacpp-hip: ## Compile llama.cpp for HIP/gfx1102 with ROCm 10.1 into the cache (module 56, ~5 min; MTP works) [LLAMA_TAG=b12973]
+	LLAMA_TAG=$(LLAMA_TAG) containers/build-llamacpp-hip.sh
 
 build-unsloth: ## Build the Unsloth + PyTorch (ROCm 7.13 wheels) image (module 57, ~12 GB)
 	podman build -t learn-jax-unsloth -f containers/Containerfile.unsloth containers
@@ -139,6 +139,14 @@ QWEN4_BACKEND = $(if $(filter command line environment,$(origin BACKEND)),$(BACK
 qwen4-up: ## Serve Qwen4 on http://127.0.0.1:8080 (module 56): make qwen4-up [NCMOE=30] [BACKEND=hip|vulkan|rocm] [MTP=0] [UBATCH=1024] [ENGRAM=Q8_0]
 	flock /tmp/learn-jax-gpu.lock true   # wait for any running GPU job first
 	NCMOE=$(NCMOE) BACKEND=$(QWEN4_BACKEND) MTP=$(MTP) UBATCH=$(UBATCH) ENGRAM=$(ENGRAM) modules/56-llamacpp-qwen4/serve.sh --detach
+
+# The daily driver: SC117's abliterated UD-Q3_K_XL at 64k context (Hermes Agent's minimum), b13097. Peak 12.6 GB
+# with the desktop (Module 56 sweep, 2026-12-09); for 128k: make qwen4-abl-up CTX=131072 KV=q8_0 NCMOE=30 (13.3 GB).
+ABL_CTX ?= 65536
+ABL_NCMOE = $(if $(filter command line environment,$(origin NCMOE)),$(NCMOE),29)
+qwen4-abl-up: ## Serve the abliterated Qwen4 UD-Q3_K_XL on :8080 at 64k [CTX=131072 KV=q8_0 NCMOE=30] [MODEL_SET=gsq-iq3]
+	MODEL_SET=$(or $(MODEL_SET),abl-q3) CTX=$(or $(CTX),$(ABL_CTX)) KV=$(KV) NCMOE=$(ABL_NCMOE) \
+	  BACKEND=hip UBATCH=$(UBATCH) modules/56-llamacpp-qwen4/serve.sh --detach
 
 qwen4-down: ## Stop the Qwen4 server
 	modules/56-llamacpp-qwen4/serve.sh stop
