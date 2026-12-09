@@ -45,20 +45,19 @@ D=/cache/gguf/qwen4
 # MODEL=/cache/... serves another GGUF with the same placement (Module 61 serves looped copies this way)
 MODEL=${MODEL:-$D/$QUANT/Qwen4-35B-A3B-$QUANT-00001-of-00002.gguf}
 MMPROJ=$D/mmproj-BF16.gguf
-# MODEL_SET picks one of SC117's abliterated Qwen4 files (same architecture and placement; need LLAMA_TAG b13077+,
-# default b13097, because their MTP layer was grafted on 2026-12-07; "research only" per their cards):
-#   abl-q3   SC117/Qwen4-35B-A3B-abliterated-UD-GGUF, UD-Q3_K_XL (19.4 GB + the same 11.5 GB engram shard as ours)
-#   gsq-iq3  SC117/Qwen4-35B-A3B-abliterated-GSQ-RCO-GGUF, IQ3_XXS (15.5 GB, engram table loaded with --ple)
-# Both reuse this cache's vision tower and engram table (byte-identical: hard links, not copies).
+# MODEL_SET=abl-q3: SC117/Qwen4-35B-A3B-abliterated-UD-GGUF, UD-Q3_K_XL (19.4 GB weights + the 11.5 GB IQ4_NL engram
+# shard, same architecture and placement; "research only" per its card). Its MTP layer was grafted on 2026-12-07 and
+# needs llama.cpp b13077+, so it runs on LLAMA_TAG b13097 by default. `serve.sh download-abl` fetches it.
+# (Also measured on 2026-12-09 and dropped: their GSQ-RCO IQ3_XXS, 15.5 GB: prompts +14%, generation -2%,
+# perplexity 6.18 vs 5.82 on the same text, no vision tower.)
+ABL_REPO=SC117/Qwen4-35B-A3B-abliterated-UD-GGUF; ABL_REV=a12118c9f9bdc8eb20f02122acd881a3762b2abe
+ABL=/cache/gguf/qwen4-abl
 PLE=()
 case "${MODEL_SET:-}" in
   "") ;;
-  abl-q3)  MODEL=/cache/gguf/qwen4-abl/UD-Q3_K_XL/Qwen4-35B-A3B-abliterated-UD-Q3_K_XL-00001-of-00002.gguf
-           MMPROJ=/cache/gguf/qwen4-abl/mmproj-BF16.gguf ;;
-  gsq-iq3) MODEL=/cache/gguf/qwen4-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-abliterated-00001-of-00002.gguf
-           MMPROJ=/cache/gguf/qwen4-gsq/mmproj-BF16.gguf
-           PLE=(--ple /cache/gguf/qwen4-gsq/Qwen4-35B-A3B-engram-IQ4_NL.gguf) ;;
-  *) echo "MODEL_SET must be abl-q3 or gsq-iq3" >&2; exit 2 ;;
+  abl-q3)  MODEL=$ABL/UD-Q3_K_XL/Qwen4-35B-A3B-abliterated-UD-Q3_K_XL-00001-of-00002.gguf
+           MMPROJ=$ABL/mmproj-BF16.gguf ;;
+  *) echo "MODEL_SET must be abl-q3 (or unset for Unsloth's Q4)" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "$0")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
 
@@ -75,6 +74,12 @@ print(snapshot_download('$REPO', allow_patterns=['$QUANT/*', 'mmproj-BF16.gguf',
     exec "$repo/containers/run.sh" python -c "
 from huggingface_hub import snapshot_download
 print(snapshot_download('$REPO', allow_patterns=['engram/*-$T.gguf_file', 'engram/README.md'], local_dir='$D'))" ;;
+  download-abl)
+    # ~31.8 GB: both UD-Q3_K_XL shards and the vision tower, at the revision the sweep measured
+    exec "$repo/containers/run.sh" python -c "
+from huggingface_hub import snapshot_download
+print(snapshot_download('$ABL_REPO', revision='$ABL_REV', local_dir='$ABL',
+      allow_patterns=['UD-Q3_K_XL/*', 'mmproj-BF16.gguf', 'README.md', 'SHA256SUMS.txt']))" ;;
   stop) podman rm -f "$name" >/dev/null 2>&1 && echo stopped || echo "not running"; exit 0 ;;
 esac
 while [ $# -gt 0 ]; do

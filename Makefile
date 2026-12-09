@@ -144,8 +144,11 @@ qwen4-up: ## Serve Qwen4 on http://127.0.0.1:8080 (module 56): make qwen4-up [NC
 # with the desktop (Module 56 sweep, 2026-12-09); for 128k: make qwen4-abl-up CTX=131072 KV=q8_0 NCMOE=30 (13.3 GB).
 ABL_CTX ?= 65536
 ABL_NCMOE = $(if $(filter command line environment,$(origin NCMOE)),$(NCMOE),29)
-qwen4-abl-up: ## Serve the abliterated Qwen4 UD-Q3_K_XL on :8080 at 64k [CTX=131072 KV=q8_0 NCMOE=30] [MODEL_SET=gsq-iq3]
-	MODEL_SET=$(or $(MODEL_SET),abl-q3) CTX=$(or $(CTX),$(ABL_CTX)) KV=$(KV) NCMOE=$(ABL_NCMOE) \
+qwen4-abl-download: ## Download the abliterated Qwen4 UD-Q3_K_XL + vision tower (~31.8 GB)
+	modules/56-llamacpp-qwen4/serve.sh download-abl
+
+qwen4-abl-up: ## Serve the abliterated Qwen4 UD-Q3_K_XL on :8080 at 64k [CTX=131072 KV=q8_0 NCMOE=30]
+	MODEL_SET=abl-q3 CTX=$(or $(CTX),$(ABL_CTX)) KV=$(KV) NCMOE=$(ABL_NCMOE) \
 	  BACKEND=hip UBATCH=$(UBATCH) modules/56-llamacpp-qwen4/serve.sh --detach
 
 qwen4-down: ## Stop the Qwen4 server

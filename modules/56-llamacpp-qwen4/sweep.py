@@ -82,9 +82,7 @@ CONFIGS = {
     "abl-q3-64k-ncmoe30":   ("hip", 30, ["SH:MODEL_SET=abl-q3", "-c", "65536"]),
     "abl-q3-64k-ncmoe29":   ("hip", 29, ["SH:MODEL_SET=abl-q3", "-c", "65536"]),
     "abl-q3-128k-kvq8":     ("hip", 30, ["SH:MODEL_SET=abl-q3", "-c", "131072", "-ctk", "q8_0", "-ctv", "q8_0"]),
-    "gsq-iq3-64k-ncmoe27":  ("hip", 27, ["SH:MODEL_SET=gsq-iq3", "-c", "65536"]),
-    "gsq-iq3-64k-ncmoe26":  ("hip", 26, ["SH:MODEL_SET=gsq-iq3", "-c", "65536"]),
-    "gsq-iq3-128k-kvq8":    ("hip", 29, ["SH:MODEL_SET=gsq-iq3", "-c", "131072", "-ctk", "q8_0", "-ctv", "q8_0"]),
+    # (SC117's GSQ-RCO IQ3_XXS was measured too, then dropped: 64k NCMOE 26, peak 12,011 MiB, pp 676, tg 31.7)
     # Unsloth's build, plain and with its GPU cache for CPU-resident experts
     "unsloth-ncmoe29":      ("unsloth", 29, []),
     "unsloth-ncmoe34":      ("unsloth", 34, []),
