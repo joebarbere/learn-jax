@@ -19,12 +19,27 @@ from jaxprobe import trace
 from learnjax import llama
 
 RUNS = Path("/course/runs/48-tracing-circuits")
+REPO = llama.SMOLLM_135M  # the model every stage loads; `use_model` switches it (and RUNS) for the 360M run
 SEQ = 128            # transcoder training windows; position 0 (an attention sink) is left out
 N_FEAT = 8192        # features per transcoder (d_ff is 1536, d_model 576)
 K = 32               # TopK: active features per token per layer
 VIEW_FEATURES = 300  # pruned graphs keep at most this many features and edges, so they can be drawn and browsed
 VIEW_EDGES = 5000
 OUTLIER = 10.0       # tokens whose MLP output norm is > 10× the layer's median are left out of training
+
+
+# SmolLM2-135M is the lesson's model. SmolLM2-360M-Instruct is big enough to start answering two-hop facts
+# (section 8), so it gets its own transcoders under runs/48-tracing-circuits/360m/.
+MODELS = {"135m": (llama.SMOLLM_135M, RUNS, 8192), "360m": (llama.SMOLLM_360M, RUNS / "360m", 8192)}
+
+
+def use_model(name: str = "135m", n_feat: int | None = None):
+    """Point REPO, RUNS and N_FEAT at one of MODELS (call before anything reads them)."""
+    global REPO, RUNS, N_FEAT
+    REPO, RUNS, N_FEAT = MODELS[name]
+    if n_feat:
+        N_FEAT = n_feat
+    RUNS.mkdir(parents=True, exist_ok=True)
 
 
 def read_json(path):
@@ -115,7 +130,8 @@ def mlp_io(params, cfg):
 
 
 # ================================================================ 3. transcoders
-def init_transcoders(key, L: int, d: int, n: int = N_FEAT):
+def init_transcoders(key, L: int, d: int, n: int | None = None):
+    n = n or N_FEAT
     tcs = jax.vmap(lambda k: S.init(k, d, n))(jax.random.split(key, L))
     return {k: v for k, v in tcs.items() if k != "log_threshold"}
 
@@ -198,6 +214,62 @@ PROMPTS = {
     "opposite": ("The opposite of hot is", " cold"),
     "ioi": ("When Mary and John went to the store, John gave a drink to", " Mary"),
 }
+
+
+# Swaps (section 8): (prompt whose answer we change, its answer, donor prompt, the donor's answer). The donor's
+# concept features replace the prompt's own; the city tokens differ, everything else lines up.
+SWAPS = {
+    "texas_to_california": ("Fact: Dallas is a city in the state of", " Texas",
+                            "Fact: Los Angeles is a city in the state of", " California"),
+    "california_to_texas": ("Fact: Los Angeles is a city in the state of", " California",
+                            "Fact: Dallas is a city in the state of", " Texas"),
+}
+
+# Two hops (section 8): (prompt, answer, the intermediate fact a two-step route needs). The one-hop prompts
+# check the model knows each hop on its own.
+TWO_HOP = [
+    ("Fact: the capital of the state containing Dallas is", " Austin", " Texas"),
+    ("Fact: the capital of the state containing Houston is", " Austin", " Texas"),
+    ("Fact: the capital of the state containing Los Angeles is", " Sacramento", " California"),
+    ("Fact: the capital of the state containing Miami is", " Tallahassee", " Florida"),
+    ("Fact: the capital of the state containing Chicago is", " Springfield", " Illinois"),
+]
+TWO_HOP_SWAPS = {  # Anthropic's test: swap Texas for California on the two-hop prompt; does Austin become Sacramento?
+    "two_hop_texas_to_california": (TWO_HOP[0][0], TWO_HOP[0][1], TWO_HOP[2][0], TWO_HOP[2][1]),
+}
+ONE_HOP = [
+    ("Fact: Dallas is a city in the state of", " Texas"),
+    ("Fact: the capital of Texas is", " Austin"),
+    ("Fact: the capital of California is", " Sacramento"),
+]
+
+
+def map_position(p: int, src_ids, dst_ids) -> int:
+    """Where a feature at position p of the donor prompt goes in the target prompt: the same token if it is in the
+    shared prefix or suffix, otherwise (inside the words that differ, e.g. the city) the target's last differing
+    token."""
+    a = 0
+    while a < min(len(src_ids), len(dst_ids)) and src_ids[a] == dst_ids[a]:
+        a += 1
+    b = 0
+    while b < min(len(src_ids), len(dst_ids)) - a and src_ids[-1 - b] == dst_ids[-1 - b]:
+        b += 1
+    if p < a:
+        return p
+    if p >= len(src_ids) - b:
+        return p - len(src_ids) + len(dst_ids)
+    return len(dst_ids) - b - 1
+
+
+def concept_features(gp_a, gp_b, specific, n_layers: int):
+    """The middle-layer features (layers 1 … L−2, positive influence) of pruned graph gp_a, by influence, split by
+    your `specific_features` into those gp_b doesn't use (gp_a's own concept, e.g. Texas) and the shared rest."""
+    mid = lambda gp: [f for f in gp.top_features(gp.N) if 1 <= f["layer"] <= n_layers - 2 and f["influence"] > 0]
+    fa, fb = mid(gp_a), mid(gp_b)
+    a = np.array([(f["layer"], f["index"]) for f in fa], np.int32).reshape(-1, 2)
+    b = np.array([(f["layer"], f["index"]) for f in fb], np.int32).reshape(-1, 2)
+    m = np.asarray(specific(jnp.asarray(a), jnp.asarray(b)))
+    return [f for f, k in zip(fa, m, strict=True) if k], [f for f, k in zip(fa, m, strict=True) if not k]
 
 
 def attribute(params, cfg, tok, tcs, meta, text: str):

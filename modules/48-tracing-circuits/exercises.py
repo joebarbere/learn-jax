@@ -3,7 +3,8 @@
 Replace each `raise NotImplementedError` with your code, then run `make test N=48`. The lesson scores SmolLM2-135M
 on the indirect-object task with your logit difference, ranks its layers and heads with your patching effect,
 estimates every head at once with your attribution patching, and builds and prunes an attribution graph with
-your edge weights, row normalisation and total influence.
+your edge weights, row normalisation and total influence, and picks the features to swap between two concepts
+with your specific_features.
 """
 import jax  # noqa: F401  (for your code)
 import jax.numpy as jnp  # noqa: F401
@@ -67,5 +68,18 @@ def total_influence(A_norm, w):
     are causally ordered so A_norm is nilpotent (no cycles: some power of it is all zeros).
     w: (n,) weights on the targets (e.g. the logit nodes' probabilities, zeros elsewhere).
     Return x = w A + w A² + w A³ + …  (n,), which equals w A (I − A)⁻¹. Sum the series: n terms are always enough.
+    """
+    raise NotImplementedError
+
+
+# ---------------------------------------------------------------- 4. testing a graph
+def specific_features(a, b):
+    """Which of one graph's features the other graph doesn't use: the features that carry what differs between
+    two prompts (Texas on the Dallas prompt, California on the Los Angeles one), as opposed to what they share
+    ("a US state comes next").
+
+    a: (n, 2) int (layer, feature index) pairs of graph A; b: (m, 2) those of graph B (m may be 0). A feature is the
+    same feature in both graphs if layer *and* index match; positions don't matter.
+    Return (n,) bool: True where a's feature appears nowhere in b.
     """
     raise NotImplementedError

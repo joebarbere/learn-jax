@@ -36,3 +36,9 @@ def total_influence(A_norm, w):
 
     (x, _), _ = jax.lax.scan(body, (jnp.zeros_like(w), w @ A_norm), None, length=n)
     return x
+
+
+def specific_features(a, b):
+    if b.shape[0] == 0:
+        return jnp.ones(a.shape[0], bool)
+    return ~(a[:, None, :] == b[None, :, :]).all(-1).any(1)

@@ -1245,8 +1245,8 @@ jaxlib==0.12.1 \
     #   jax
     #   mctx
     #   optax
-jaxprobe @ https://github.com/joebarbere/jaxprobe/releases/download/v0.10.0/jaxprobe-0.10.0-py3-none-any.whl \
-    --hash=sha256:6aca3ad4c3cea9ec6161eb4beb01ccd7ae211cb7d2ba06eab3d513cdcf70270f
+jaxprobe @ https://github.com/joebarbere/jaxprobe/releases/download/v0.10.1/jaxprobe-0.10.1-py3-none-any.whl \
+    --hash=sha256:53a0e419da1672f4169a51748b40a3c2ff0828c220cd2c6de232675db88384bf
     # via -r requirements.txt
 jedi==0.20.1 \
     --hash=sha256:0fb16d86c4a4c73c37ba518c77419975e30fcc620658a8d14fbb5720cdd34142 \

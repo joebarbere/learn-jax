@@ -3,9 +3,11 @@
     containers/run.sh python modules/48-tracing-circuits/train.py --patch          # IOI patching sweeps, ~3 min
     containers/run.sh python modules/48-tracing-circuits/train.py --transcoders    # 30 transcoders, ~45 min
     containers/run.sh python modules/48-tracing-circuits/train.py --graph          # attribution graphs, ~5 min
+    containers/run.sh python modules/48-tracing-circuits/train.py --swap           # Texas ↔ California swaps, ~2 min
+    containers/run.sh python modules/48-tracing-circuits/train.py --twohop         # Dallas → Texas → Austin, ~1 min
     LEARNJAX_SOLUTIONS=1 containers/run.sh python modules/48-tracing-circuits/train.py ...   # reference
 
---graph needs --transcoders. Uses *your* exercises.py (finish `make test N=48` first) or solutions.py with
+--graph, --swap and --twohop need --transcoders. Uses *your* exercises.py (finish `make test N=48` first) or solutions.py with
 LEARNJAX_SOLUTIONS=1. Writes /course/runs/48-tracing-circuits/: patch.json/.npz, transcoders.npz,
 transcoders.json, graph_*.json, and circuit-tracer files under graphs/ (see the lesson for viewing them).
 """
@@ -16,6 +18,7 @@ import importlib.util
 import json
 import sys
 import time
+from functools import partial
 from pathlib import Path
 
 import jax
@@ -44,7 +47,8 @@ def _log(*a):
 
 
 # ---------------------------------------------------------------- transcoders
-def run_transcoders(M, params, cfg, tok, tokens: float, batch: int, lr: float):
+def run_transcoders(M, params, cfg, tok, tokens: float, batch: int, lr: float, dry_run: bool = False,
+                    save_every: int = 2000):
     ids = M.wiki_tokens(tok, "train")
     _log(f"wikitext-103 train: {len(ids) / 1e6:.1f}M tokens")
     L, d = cfg.n_layers, cfg.d_model
@@ -52,27 +56,37 @@ def run_transcoders(M, params, cfg, tok, tokens: float, batch: int, lr: float):
     rng = np.random.default_rng(0)
 
     # per-layer scales (mean squared norm 1) and outlier thresholds, from 4 batches (~8k tokens)
-    xs, ys = [], []
+    # one batch at a time, keeping only squared norms on the host (the 360M model's activations for 4 batches
+    # don't fit next to the model)
+    nx2, ny2 = [], []
+    sq = jax.jit(lambda a: (a ** 2).sum(-1))
     for _ in range(4):
         x, y = io(params, jnp.asarray(M.windows(ids, batch, rng)))
-        xs.append(x), ys.append(y)
-    X, Y = jnp.concatenate(xs, 1), jnp.concatenate(ys, 1)
-    med_out = jnp.median(jnp.linalg.norm(Y, axis=-1), axis=1)  # (L,)
-    typ = jnp.linalg.norm(Y, axis=-1) < M.OUTLIER * med_out[:, None]
-    ms = lambda A: (((A ** 2).sum(-1) * typ).sum(1) / typ.sum(1))
-    scale_in, scale_out = 1 / jnp.sqrt(ms(X)), 1 / jnp.sqrt(ms(Y))
-    _log("outliers left out per layer (%):", np.round(100 * (1 - np.asarray(typ.mean(1))), 2).tolist())
-    del xs, ys, X, Y
+        nx2.append(np.asarray(sq(x)))
+        ny2.append(np.asarray(sq(y)))
+        del x, y
+    NX2, NY2 = np.concatenate(nx2, 1), np.concatenate(ny2, 1)  # (L, N)
+    med_out = jnp.asarray(np.median(np.sqrt(NY2), axis=1))  # (L,)
+    typ = np.sqrt(NY2) < M.OUTLIER * np.asarray(med_out)[:, None]
+    ms = lambda A2: (A2 * typ).sum(1) / typ.sum(1)
+    scale_in, scale_out = jnp.asarray(1 / np.sqrt(ms(NX2))), jnp.asarray(1 / np.sqrt(ms(NY2)))
+    _log("outliers left out per layer (%):", np.round(100 * (1 - typ.mean(1)), 2).tolist())
 
     steps = int(tokens // (batch * (M.SEQ - 1)))
     sched = optax.warmup_cosine_decay_schedule(0.0, lr, min(200, steps // 4), steps, lr / 10)
     opt = optax.adam(sched)
-    tcs = M.init_transcoders(jax.random.key(0), L, d, M.N_FEAT)
-    st = opt.init(tcs)
-    since = jnp.zeros((L, M.N_FEAT), jnp.int32)  # tokens since each latent last fired
+    make = lambda: M.init_transcoders(jax.random.key(0), L, d, M.N_FEAT)
+    if dry_run:  # shapes only
+        tcs = jax.eval_shape(make)
+        st = jax.eval_shape(opt.init, tcs)
+        since = jax.ShapeDtypeStruct((L, M.N_FEAT), jnp.int32)
+    else:
+        tcs = make()
+        st = opt.init(tcs)
+        since = jnp.zeros((L, M.N_FEAT), jnp.int32)  # tokens since each latent last fired
     DEAD = 1_000_000
 
-    @jax.jit
+    @partial(jax.jit, donate_argnums=(0, 1, 2))  # reuse the old weights' and optimizer state's memory
     def step(tcs, st, since, t):
         x, y = io(params, t)
         mask = (jnp.linalg.norm(y, axis=-1) < M.OUTLIER * med_out[:, None]).astype(jnp.float32)
@@ -86,6 +100,15 @@ def run_transcoders(M, params, cfg, tok, tokens: float, batch: int, lr: float):
         since = jnp.where(m["fired"], 0, since + x.shape[1])
         return tcs, st, since, m["mse"], m["fvu"]
 
+    if dry_run:  # compile only, from shapes: nothing big is allocated
+        mem = step.lower(tcs, st, since, jax.ShapeDtypeStruct((batch, M.SEQ), jnp.int32)).compile().memory_analysis()
+        gib = lambda b: b / 2 ** 30
+        _log(f"dry run, {L} layers × {M.N_FEAT} features, batch {batch}: arguments {gib(mem.argument_size_in_bytes):.2f} "
+             f"GiB, outputs {gib(mem.output_size_in_bytes):.2f} GiB (aliased {gib(mem.alias_size_in_bytes):.2f}), "
+             f"temporaries {gib(mem.temp_size_in_bytes):.2f} GiB; model {gib(sum(x.nbytes for x in jax.tree.leaves(params))):.2f} GiB")
+        _log("scale_in[:3]", np.asarray(scale_in)[:3].tolist(), "scale_out[:3]", np.asarray(scale_out)[:3].tolist())
+        return None, None
+
     hist, t0 = [], time.time()
     for i in range(steps):
         tcs, st, since, _mse, fvu = step(tcs, st, since, jnp.asarray(M.windows(ids, batch, rng)))
@@ -95,6 +118,10 @@ def run_transcoders(M, params, cfg, tok, tokens: float, batch: int, lr: float):
             hist.append({"step": i, "tokens": (i + 1) * batch * (M.SEQ - 1), "fvu": f.tolist(),
                          "dead": dead.tolist()})
             rate = (i + 1) * batch * (M.SEQ - 1) / (time.time() - t0)
+            if save_every and i and i % save_every < 125:  # a checkpoint every ~save_every steps (weights only)
+                M.save_transcoders(M.RUNS / "transcoders.partial.npz", M.for_jaxprobe(tcs),
+                                   {"scale_in": np.asarray(scale_in).tolist(), "scale_out": np.asarray(scale_out).tolist(),
+                                    "k": M.K, "n": M.N_FEAT, "step": i})
             _log(f"step {i}/{steps}  FVU mean {f.mean():.3f} (min {f.min():.3f} L{f.argmin()}, max {f.max():.3f} "
                  f"L{f.argmax()})  dead {dead.mean():.1%}  {rate:,.0f} tok/s")
     meta = {"scale_in": np.asarray(scale_in).tolist(), "scale_out": np.asarray(scale_out).tolist(), "k": M.K,
@@ -147,7 +174,7 @@ def eval_transcoders(M, params, cfg, tok, n_windows: int = 256):
            "tokens": meta["tokens"], "seconds": meta["seconds"]}
     (M.RUNS / "transcoders.json").write_text(json.dumps(out, indent=1))
     _log(f"FVU per layer: {np.round(fvu, 3).tolist()}")
-    _log(f"CE clean {clean:.3f}, all 30 MLPs replaced {all_:.3f}; one at a time: mean +{np.mean(per) - clean:.3f} "
+    _log(f"CE clean {clean:.3f}, all {cfg.n_layers} MLPs replaced {all_:.3f}; one at a time: mean +{np.mean(per) - clean:.3f} "
          f"(zero-ablating one: mean +{np.mean(zero) - clean:.3f})")
     return out
 
@@ -158,28 +185,41 @@ def main():
     ap.add_argument("--transcoders", action="store_true")
     ap.add_argument("--eval", action="store_true", help="evaluate saved transcoders only")
     ap.add_argument("--graph", action="store_true")
+    ap.add_argument("--swap", action="store_true", help="swap one concept's features for another's (section 8)")
+    ap.add_argument("--twohop", action="store_true", help="two-hop facts: is the middle step there? (section 8)")
     ap.add_argument("--tokens", type=float, default=15e6)
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--lr", type=float, default=2e-4)
+    ap.add_argument("--model", choices=["135m", "360m"], default="135m",
+                    help="360m: SmolLM2-360M-Instruct, results under runs/48-tracing-circuits/360m/")
+    ap.add_argument("--n-feat", type=int, default=None, help="features per transcoder (default: per model)")
+    ap.add_argument("--dry-run", action="store_true", help="with --transcoders: compile and report memory, no training")
     a = ap.parse_args()
     M = _models()
-    M.RUNS.mkdir(parents=True, exist_ok=True)
+    M.use_model(a.model, a.n_feat)
     ex = load_exercises(HERE)
     if a.transcoders:
-        params, cfg, tok = llama.load(llama.SMOLLM_135M)  # bfloat16 activations for training
-        run_transcoders(M, params, cfg, tok, a.tokens, a.batch, a.lr)
+        params, cfg, tok = llama.load(M.REPO)  # bfloat16 activations for training
+        run_transcoders(M, params, cfg, tok, a.tokens, a.batch, a.lr, dry_run=a.dry_run)
+        if a.dry_run:
+            return
     if a.transcoders or a.eval:
-        params, cfg, tok = llama.load(llama.SMOLLM_135M, dtype="float32")
+        params, cfg, tok = llama.load(M.REPO, dtype="float32")
         eval_transcoders(M, params, cfg, tok)
     if a.patch:
         run_patch(M, ex)
     if a.graph:
         run_graph(M, ex)
+    if a.swap:
+        run_swap(M, ex)
+    if a.twohop:
+        run_twohop(M, ex)  # returns first, so its model, transcoders and graphs are freed before the swap loads its own
+        run_swap(M, ex, swaps=M.TWO_HOP_SWAPS, out_name="twohop_swap.json")
 
 
 def run_patch(M, ex):
     """IOI on SmolLM2-135M: residual and head patching, attribution patching, head roles, and a sufficiency curve."""
-    params, cfg, tok = llama.load(llama.SMOLLM_135M, dtype="float32")
+    params, cfg, tok = llama.load(M.REPO, dtype="float32")
     D = M.ioi(tok, 96)
     fwd = M.forward(params, cfg)
     L, H, T = cfg.n_layers, cfg.n_heads, D["clean"].shape[1]
@@ -288,7 +328,7 @@ def run_graph(M, ex, n_label: int = 40):
     circuit-tracer JSON files."""
     from jaxprobe import trace
 
-    params, cfg, tok = llama.load(llama.SMOLLM_135M, dtype="float32")
+    params, cfg, tok = llama.load(M.REPO, dtype="float32")
     tcs, meta = M.load_transcoders()
     fwd = M.forward(params, cfg)
     dec = lambda t: tok.decode([int(t)])
@@ -387,6 +427,128 @@ def run_graph(M, ex, n_label: int = 40):
                          "intervene": res[name]}
     (M.RUNS / "graph.json").write_text(json.dumps({"graphs": summary, "labels": labels}, indent=1))
     _log("wrote graph.json and graphs/")
+
+
+def _graphs(M, params, cfg, tok, tcs, meta, texts):
+    from jaxprobe import trace
+    out = {}
+    for t in texts:
+        if t not in out:
+            g = M.attribute(params, cfg, tok, tcs, meta, t)
+            out[t] = (g, trace.prune(g, max_features=M.VIEW_FEATURES, max_edges=M.VIEW_EDGES))
+    return out
+
+
+def _answer_probs(fwd, ids, toks, patch=None):
+    lg = (jp.run(fwd, ids, patch=patch)[0] if patch else fwd(ids))[0, -1].astype(jnp.float32)
+    p = jax.nn.softmax(lg)
+    return [float(p[t]) for t in toks], int(jnp.argmax(lg))
+
+
+def run_swap(M, ex, swaps=None, out_name: str = "swap.json", sizes=(10, 40, 100, 200), strengths=(1.0, 2.0, 4.0),
+             n_random: int = 5):
+    """Replace one concept with another on the real model: remove the features the prompt's graph uses and its
+    donor's graph doesn't (Texas, say), and inject the donor's own (California) at the matching positions. Controls:
+    remove only, inject only, and swapping the same number of random middle-layer features."""
+    from jaxprobe import trace
+
+    params, cfg, tok = llama.load(M.REPO, dtype="float32")
+    tcs, meta = M.load_transcoders()
+    fwd = M.forward(params, cfg)
+    dec = lambda t: tok.decode([int(t)])
+    L = cfg.n_layers
+    swaps = swaps or M.SWAPS
+    graphs = _graphs(M, params, cfg, tok, tcs, meta, [t for v in swaps.values() for t in (v[0], v[2])])
+    as_feat = lambda fs, pos=lambda p: p: [(f["layer"], pos(f["pos"]), f["index"]) for f in fs]
+    rng = np.random.default_rng(0)
+    res = {}
+    for name, (text, ans, donor, d_ans) in swaps.items():
+        (g, gp), (gd, gpd) = graphs[text], graphs[donor]
+        own, _ = M.concept_features(gp, gpd, ex.specific_features, L)
+        add, _ = M.concept_features(gpd, gp, ex.specific_features, L)
+        ids, dids = tok.encode(text).ids, tok.encode(donor).ids
+        x = jnp.array([ids])
+        toks = [tok.encode(ans).ids[0], tok.encode(d_ans).ids[0]]
+        mapped = lambda p, dids=dids, ids=ids: M.map_position(p, dids, ids)
+        (p0, q0), top0 = _answer_probs(fwd, x, toks)
+        # random controls: middle-layer features active on each prompt (any influence)
+        pool = [i for i in range(g.N) if 1 <= g.feat[i, 0] <= L - 2]
+        dpool = [i for i in range(gd.N) if 1 <= gd.feat[i, 0] <= L - 2]
+        rows = []
+        for n in sizes:
+            R, A = own[:n], add[:n]
+            for st in strengths:
+                row = {"n": n, "strength": st, "n_remove": len(R), "n_add": len(A)}
+                for kind, patch in (
+                        ("swap", trace.swap_features(tcs, meta["scale_out"], as_feat(R), [f["act"] for f in R],
+                                                     as_feat(A, mapped), [f["act"] for f in A], strength=st)),
+                        ("remove", trace.ablate_features(tcs, meta["scale_out"], as_feat(R), [f["act"] for f in R])),
+                        ("add", trace.patch_features(tcs, meta["scale_out"], as_feat(A, mapped),
+                                                     [st * f["act"] for f in A]))):
+                    (p, q), top = _answer_probs(fwd, x, toks, patch)
+                    row[kind] = {"p_answer": p, "p_donor": q, "top": dec(top)}
+                rp, rq, rtop = [], [], []
+                for _ in range(n_random):
+                    i = rng.choice(pool, min(len(R), len(pool)), replace=False)
+                    j = rng.choice(dpool, min(len(A), len(dpool)), replace=False)
+                    patch = trace.swap_features(
+                        tcs, meta["scale_out"], [tuple(int(v) for v in g.feat[k]) for k in i], [g.act[k] for k in i],
+                        [(int(gd.feat[k, 0]), mapped(int(gd.feat[k, 1])), int(gd.feat[k, 2])) for k in j],
+                        [gd.act[k] for k in j], strength=st)
+                    (p, q), top = _answer_probs(fwd, x, toks, patch)
+                    rp.append(p)
+                    rq.append(q)
+                    rtop.append(dec(top))
+                row["random"] = {"p_answer": float(np.mean(rp)), "p_donor": float(np.mean(rq)),
+                                 "top": max(set(rtop), key=rtop.count)}
+                rows.append(row)
+                _log(f"{name} n={n} x{st}: swap P({ans!r}) {row['swap']['p_answer']:.3f} P({d_ans!r}) "
+                     f"{row['swap']['p_donor']:.3f} top {row['swap']['top']!r}; remove {row['remove']['p_answer']:.3f}; "
+                     f"add top {row['add']['top']!r}; random P({ans!r}) {row['random']['p_answer']:.3f}")
+        res[name] = {"text": text, "answer": ans, "donor": donor, "donor_answer": d_ans, "p_answer": p0,
+                     "p_donor": q0, "top": dec(top0), "n_own": len(own), "n_add": len(add),
+                     "own": own[:10], "add": add[:10], "rows": rows}
+    (M.RUNS / out_name).write_text(json.dumps(res, indent=1))
+    _log(f"wrote {out_name}")
+
+
+def run_twohop(M, ex, out_name: str = "twohop.json"):
+    """Two-hop facts: can the model answer them at all, and is the middle step (Texas) active on the way? The
+    Texas features are the ones the one-hop Dallas graph uses and the Los Angeles one doesn't (as in --swap)."""
+    params, cfg, tok = llama.load(M.REPO, dtype="float32")
+    tcs, meta = M.load_transcoders()
+    fwd = M.forward(params, cfg)
+    L = cfg.n_layers
+    dec = lambda t: tok.decode([int(t)])
+
+    def answer(text, ans):
+        lg = fwd(jnp.array([tok.encode(text).ids]))[0, -1].astype(jnp.float32)
+        lp = jax.nn.log_softmax(lg)
+        t = tok.encode(ans).ids[0]
+        return {"text": text, "answer": ans, "p": float(jnp.exp(lp[t])), "rank": int((lp > lp[t]).sum()),
+                "top": [dec(i) for i in np.argsort(-np.asarray(lg))[:3]]}
+
+    rows = [dict(answer(t, a), intermediate=mid) for t, a, mid in M.TWO_HOP]
+    one = [answer(t, a) for t, a in M.ONE_HOP]
+    for r in rows + one:
+        _log(f"{r['text']!r} → {r['answer']!r}: P {r['p']:.3f}, rank {r['rank']}, top {r['top']}")
+
+    # is Texas there? the one-hop graph's Texas features, looked up among the two-hop prompt's active features
+    one_hop, la = M.SWAPS["texas_to_california"][0], M.SWAPS["texas_to_california"][2]
+    two_hop = M.TWO_HOP[0][0]
+    graphs = _graphs(M, params, cfg, tok, tcs, meta, [one_hop, la, two_hop])
+    texas, _ = M.concept_features(graphs[one_hop][1], graphs[la][1], ex.specific_features, L)
+    g2 = graphs[two_hop][0]
+    act2: dict = {}
+    for (layer, pos, f), a in zip(g2.feat.tolist(), g2.act.tolist(), strict=True):
+        act2[(layer, f)] = max(act2.get((layer, f), 0.0), a)
+    found = [{"layer": f["layer"], "index": f["index"], "act_one_hop": f["act"],
+              "act_two_hop": act2.get((f["layer"], f["index"]), 0.0)} for f in texas[:20]]
+    n_on = sum(1 for f in found if f["act_two_hop"] > 0)
+    _log(f"Texas features (top {len(found)} of {len(texas)}) active on the two-hop prompt: {n_on}")
+    (M.RUNS / out_name).write_text(json.dumps({"two_hop": rows, "one_hop": one, "texas": found,
+                                               "n_texas": len(texas), "n_active": n_on}, indent=1))
+    _log(f"wrote {out_name}")
 
 
 if __name__ == "__main__":

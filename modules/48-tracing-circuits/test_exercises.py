@@ -93,3 +93,18 @@ def test_total_influence_closed_form(impl):
     want = w @ An @ np.linalg.inv(np.eye(7) - An)
     np.testing.assert_allclose(impl.total_influence(jnp.asarray(An, jnp.float32), jnp.asarray(w, jnp.float32)), want,
                                rtol=1e-4, atol=1e-5)
+
+
+# ---------------------------------------------------------------- specific_features
+def test_specific_features_layer_and_index_must_both_match(impl):
+    a = jnp.array([[3, 7], [3, 8], [5, 7], [9, 1]])
+    b = jnp.array([[3, 7], [5, 8], [9, 1], [0, 0]])
+    np.testing.assert_array_equal(np.asarray(impl.specific_features(a, b)), [False, True, True, False])
+
+
+def test_specific_features_empty_and_shape(impl):
+    a = jnp.array([[1, 2], [2, 1]])
+    got = np.asarray(impl.specific_features(a, jnp.zeros((0, 2), jnp.int32)))
+    np.testing.assert_array_equal(got, [True, True])
+    assert np.asarray(impl.specific_features(a, a)).dtype == bool
+    assert not np.asarray(impl.specific_features(a, a)).any()

@@ -40,7 +40,9 @@ def _(M, np):
     tc_r = M.read_json(M.RUNS / "transcoders.json")
     tc_hist = M.read_json(M.RUNS / "transcoders_hist.json")
     graph_r = M.read_json(M.RUNS / "graph.json")
-    return graph_r, patch_a, patch_r, tc_hist, tc_r
+    swap_r = M.read_json(M.RUNS / "swap.json")
+    twohop_r = M.read_json(M.RUNS / "twohop.json")
+    return graph_r, patch_a, patch_r, swap_r, tc_hist, tc_r, twohop_r
 
 
 @app.cell
@@ -60,7 +62,8 @@ def _(mo):
     **You will:** measure a behaviour with a logit difference · locate it with activation patching, layer by
     layer and head by head · get the same answer 10× faster with attribution patching, and see where that
     shortcut breaks · test whether the heads you found are enough · replace all 30 MLPs with sparse transcoders
-    · build, prune and read an attribution graph · check its claims by intervening on the real model.
+    · build, prune and read an attribution graph · check its claims by intervening on the real model: removing
+    features, and swapping one concept (Texas) for another (California).
     """)
     return
 
@@ -806,6 +809,133 @@ def _(graph_r, mo):
 @app.cell
 def _(mo):
     mo.md(r"""
+    ### Swapping Texas for California
+
+    Removing features shows they *matter*. It doesn't show what they *mean*: a feature whose removal lowers
+    P(" Texas") could be "Texas", or "a US state", or "the word after *state of*". A stronger test, the one
+    Anthropic used on Claude 3.5 Haiku (Ameisen et al. 2025), swaps one concept for another and predicts where
+    the answer goes.
+
+    Build the graph of a second prompt that differs only in the city, *Fact: Los Angeles is a city in the state
+    of*. Features both graphs use carry what the prompts share. Features only the Dallas graph uses carry what
+    differs, which should be Texas; features only the Los Angeles graph uses should be California. Your
+    `specific_features` makes that split (middle layers only, so it isn't just swapping the input word). Then, on
+    the real model: remove the Texas features, inject the California ones at the matching positions with the
+    activations they had on their own prompt (`jaxprobe.trace.swap_features`), and see whether the answer becomes
+    " California". Three controls: removing only, injecting only, and swapping the same number of random
+    middle-layer features.
+    """)
+    return
+
+
+@app.cell
+def _(mo, swap_r):
+    if swap_r is None:
+        _out = mo.md("*Needs `train.py --swap`.*")
+    else:
+        _parts = []
+        for _name, _r in swap_r.items():
+            _a, _d = _r["answer"].strip(), _r["donor_answer"].strip()
+            _rows = [f"| {x['n']} | ×{x['strength']:g} | {x['swap']['p_answer']:.3f} | **{x['swap']['p_donor']:.3f}** "
+                     f"| {x['swap']['top']!r} | {x['remove']['p_answer']:.3f} | {x['add']['p_donor']:.3f} "
+                     f"| {x['random']['p_answer']:.3f} / {x['random']['p_donor']:.3f} |" for x in _r["rows"]]
+            _parts.append(
+                f"**{_r['text']!r}** → before: P({_a}) {_r['p_answer']:.3f}, P({_d}) {_r['p_donor']:.3f} "
+                f"({_r['n_own']} {_a} features, {_r['n_add']} {_d} features)\n\n"
+                f"| features | strength | swap: P({_a}) | swap: P({_d}) | swap: top | remove only: P({_a}) "
+                f"| inject only: P({_d}) | random swap: P({_a}) / P({_d}) |\n|---|---|---|---|---|---|---|---|\n"
+                + "\n".join(_rows))
+        _out = mo.md("\n\n".join(_parts))
+    _out
+    return
+
+
+@app.cell
+def _(mo, swap_r):
+    if swap_r is None:
+        _out = mo.md("")
+    else:
+        _r = swap_r["texas_to_california"]
+        _flip = [x for x in _r["rows"] if x["swap"]["top"].strip() == "California"]
+        _f = min(_flip, key=lambda x: (x["n"], x["strength"])) if _flip else None
+        _b = swap_r["california_to_texas"]["rows"][-1]
+        _out = mo.md(
+            (f"""
+    It works, in one direction and only when pushed. Swapping the **{_f['n']}** most influential Texas features
+    for California's at ×{_f['strength']:g} turns the answer into " California" (P {_f['swap']['p_donor']:.2f},
+    Texas down to {_f['swap']['p_answer']:.2f}), while swapping {_f['n']} random middle-layer features at the same
+    strength leaves Texas on top (P {_f['random']['p_answer']:.2f}). So the features the graph singled out do mean
+    something like *California* and *Texas*: random ones of the same size don't move the answer.
+    """ if _f else "") + f"""
+    Three things are less tidy, and they're the lesson. **Removing** the Texas features does almost nothing on its
+    own (P(Texas) stays around {_r['rows'][-1]['remove']['p_answer']:.2f} with 200 removed): Texas is computed along
+    many parallel routes, and the input word *Dallas* is still in the residual stream for attention to read again.
+    **Injecting** California does nearly all the work (compare the inject-only column): this is closer to steering
+    than to surgery. And the reverse swap, California → Texas, never flips: the model is
+    {swap_r['california_to_texas']['p_answer']:.0%} sure of California, and even 200 features at ×4 only get Texas to
+    {_b['swap']['p_donor']:.2f}. At that size random swaps start breaking the model too
+    (P(California) {_b['random']['p_answer']:.2f}), so pushing harder stops measuring anything.
+    """)
+    _out
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    ### Two hops: is the middle step there?
+
+    Anthropic's example was one step harder: *Fact: the capital of the state containing Dallas is* → Austin. The
+    model could answer from memory (Dallas and Austin appear together often), or in two steps, Dallas → Texas →
+    Austin. The graph on Haiku showed the two-step route, and swapping Texas for California turned Austin into
+    Sacramento. Can SmolLM2-135M even answer it?
+    """)
+    return
+
+
+@app.cell
+def _(mo, twohop_r):
+    if twohop_r is None:
+        _out = mo.md("*Needs `train.py --twohop`.*")
+    else:
+        _row = lambda r: f"| {r['text']!r} | {r['answer']!r} | {r['p']:.3f} | {r['rank']} | {', '.join(map(repr, r['top']))} |"
+        _out = mo.md(
+            "| prompt | answer | P(answer) | rank | model's top 3 |\n|---|---|---|---|---|\n"
+            + "\n".join(_row(r) for r in twohop_r["two_hop"] + twohop_r["one_hop"])
+            + f"\n\nOf the {len(twohop_r['texas'])} strongest Texas features from the one-hop graph, "
+            f"**{twohop_r['n_active']}** are active anywhere in the two-hop prompt.")
+    _out
+    return
+
+
+@app.cell
+def _(mo, twohop_r):
+    if twohop_r is None:
+        _out = mo.md("")
+    else:
+        _t = twohop_r["texas"]
+        _early = [f for f in _t if f["layer"] <= 8]
+        _late = [f for f in _t if f["layer"] >= 20]
+        _out = mo.md(f"""
+    It can't. SmolLM2-135M knows each hop on its own (Dallas → Texas, and Austin is in its top 3 for *the capital
+    of Texas is*), but chained, Austin is ranked {twohop_r['two_hop'][0]['rank']} and the model just continues the
+    sentence. With nothing two-step in the output, there is no route to trace: you can't find Anthropic's circuit in
+    a model that doesn't have it.
+
+    The feature lookup says where the chain breaks. Of the {len(_early)} early-layer Texas features (layers ≤ 8,
+    mostly at the *Dallas* token), {sum(f['act_two_hop'] > 0 for f in _early)} fire on the two-hop prompt too; of
+    the {len(_late)} late ones (layers ≥ 20, at the last position, where the graph says "say Texas"),
+    {sum(f['act_two_hop'] > 0 for f in _late)} do. The model notices Dallas; it never forms Texas where the answer
+    is produced. A model has to be bigger before the middle step appears: section 10 trains transcoders for
+    SmolLM2-360M, which starts to answer, and repeats the swap on the two-hop prompt.
+    """)
+    _out
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
     ## 9 · Browse the graphs
 
     `train.py --graph` also writes every graph in the JSON format of Anthropic's open-source **circuit-tracer**
@@ -858,6 +988,120 @@ def _(mo):
     import learnjax.papers as _papers
 
     mo.md(_papers.papers_md(48))
+    return
+
+
+@app.cell
+def _(M):
+    # section 10: the same experiments on SmolLM2-360M-Instruct (train.py --model 360m ...)
+    _d = M.MODELS["360m"][1]
+    big_tc = M.read_json(_d / "transcoders.json")
+    big_swap = M.read_json(_d / "swap.json")
+    big_twohop = M.read_json(_d / "twohop.json")
+    big_twohop_swap = M.read_json(_d / "twohop_swap.json")
+    return big_swap, big_tc, big_twohop, big_twohop_swap
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    ## 10 · Two hops on a bigger model
+
+    SmolLM2-360M-Instruct (32 layers, d_model 960) is the smallest model in this family that starts to answer the
+    two-hop prompts. Give it its own 32 transcoders and repeat section 8: does Texas appear on the way to Austin,
+    and does swapping Texas for California turn Austin into Sacramento? This is the optional, long run (about two
+    hours on the course GPU, with the batch halved to fit):
+
+    ```
+    containers/run.sh python modules/48-tracing-circuits/train.py --model 360m --transcoders --batch 16 --swap --twohop
+    ```
+    """)
+    return
+
+
+@app.cell
+def _(big_tc, big_twohop, big_twohop_swap, mo):
+    if big_twohop is None or big_twohop_swap is None:
+        _out = mo.md("*Needs the `--model 360m` run above.*")
+    else:
+        _row = lambda r: f"| {r['text']!r} | {r['answer']!r} | {r['p']:.3f} | {r['rank']} | {', '.join(map(repr, r['top']))} |"
+        _t = big_twohop["texas"]
+        _early = [f for f in _t if f["layer"] <= 8]
+        _late = [f for f in _t if f["layer"] >= 20]
+        _r = big_twohop_swap["two_hop_texas_to_california"]
+        _a, _d = _r["answer"].strip(), _r["donor_answer"].strip()
+        _rows = [f"| {x['n']} | ×{x['strength']:g} | {x['swap']['p_answer']:.3f} | **{x['swap']['p_donor']:.3f}** "
+                 f"| {x['swap']['top']!r} | {x['remove']['p_answer']:.3f} | {x['add']['p_donor']:.3f} "
+                 f"| {x['random']['p_answer']:.3f} / {x['random']['p_donor']:.3f} |" for x in _r["rows"]]
+        _out = mo.md(
+            (f"Transcoders: {big_tc['tokens'] / 1e6:.0f}M tokens, median FVU {sorted(big_tc['fvu'])[len(big_tc['fvu']) // 2]:.0%}, "
+             f"loss {big_tc['ce_clean']:.2f} → {big_tc['ce_all']:.2f} with all MLPs replaced.\n\n" if big_tc else "")
+            + "| prompt | answer | P(answer) | rank | model's top 3 |\n|---|---|---|---|---|\n"
+            + "\n".join(_row(r) for r in big_twohop["two_hop"] + big_twohop["one_hop"])
+            + f"\n\nTexas features from the one-hop graph that fire on the two-hop prompt: early (layers ≤ 8) "
+            f"**{sum(f['act_two_hop'] > 0 for f in _early)} of {len(_early)}**, late (layers ≥ 20) "
+            f"**{sum(f['act_two_hop'] > 0 for f in _late)} of {len(_late)}**.\n\n"
+            f"**Swapping Texas for California on {_r['text']!r}** (before: P({_a}) {_r['p_answer']:.3f}, "
+            f"P({_d}) {_r['p_donor']:.3f})\n\n"
+            f"| features | strength | swap: P({_a}) | swap: P({_d}) | swap: top | remove only: P({_a}) "
+            f"| inject only: P({_d}) | random swap: P({_a}) / P({_d}) |\n|---|---|---|---|---|---|---|---|\n"
+            + "\n".join(_rows))
+    _out
+    return
+
+
+@app.cell
+def _(big_swap, big_tc, big_twohop, big_twohop_swap, mo, twohop_r):
+    if big_twohop is None or big_twohop_swap is None or big_swap is None:
+        _out = mo.md("")
+    else:
+        _late = lambda d: [f for f in d["texas"] if f["layer"] >= 20]
+        _l2, _l1 = _late(big_twohop), (_late(twohop_r) if twohop_r else [])
+        _rows = big_twohop_swap["two_hop_texas_to_california"]["rows"]
+        _hit = [x for x in _rows if x["swap"]["top"].strip() == "Sacramento"]
+        _h = min(_hit, key=lambda x: (x["n"], x["strength"])) if _hit else None
+        _r = big_twohop_swap["two_hop_texas_to_california"]
+        _rem = min(x["remove"]["p_answer"] for x in _rows)
+        _one = big_swap["texas_to_california"]["rows"]
+        _f = min([x for x in _one if x["swap"]["top"].strip() == "California"], key=lambda x: (x["n"], x["strength"]))
+        if _h:
+            _swap_txt = (f"the **{_h['n']}** strongest for California's at ×{_h['strength']:g} makes "
+                         f"**\" Sacramento\"** the model's first choice (P {_h['swap']['p_donor']:.2f}, Austin "
+                         f"{_h['swap']['p_answer']:.3f}), while the same number of random features leaves Austin at "
+                         f"{_h['random']['p_answer']:.3f}")
+        else:
+            _swap_txt = "them for California's never makes Sacramento the top answer"
+        _combo = (f"Removal helps only in combination: injecting alone at that setting gets Sacramento to "
+                  f"{_h['add']['p_donor']:.2f}, the full swap to {_h['swap']['p_donor']:.2f}. On its own, removing "
+                  f"200 Texas features lowers P(Austin) to {_rem:.3f}, about what a random swap of 200 does "
+                  f"({_rows[-3]['random']['p_answer']:.3f}), so removal alone proves little." if _h else "")
+        _out = mo.md(f"""
+    Three things change with size.
+
+    **The middle step appears.** The late Texas features, the ones at the last position that push towards
+    " Texas", fire on the two-hop prompt: {sum(f['act_two_hop'] > 0 for f in _l2)} of {len(_l2)} in the 360M model,
+    against {sum(f['act_two_hop'] > 0 for f in _l1)} of {len(_l1)} in the 135M one. The bigger model forms Texas on
+    the way to Austin.
+
+    **It is causal, partly.** Swapping
+    {_swap_txt}.
+    {_combo}
+    That is Anthropic's result in a far smaller model, and much less cleanly: most other settings land on " Los" or
+    " San". The California features were read off *the capital of the state containing Los Angeles*, so they carry
+    the city as well as the state, and the model often follows the city.
+
+    **Concepts get easier to move.** On the one-hop prompt, {_f['n']} features at ×{_f['strength']:g} now flip
+    Texas to California (P {_f['swap']['p_donor']:.2f}), and the reverse swap that never worked on 135M works here.
+    Push too hard (40 or more features at ×4) and the answer becomes " Washington": past a point you aren't writing *California*, you are
+    writing *some US state*, loudly.
+
+    Two cautions. The answer itself is weak: P(Austin) is {_r['p_answer']:.3f}, rank 3, so the model is far from
+    sure of the fact you're tracing. And these transcoders leave {sorted(big_tc['fvu'])[len(big_tc['fvu']) // 2]:.0%}
+    of each MLP unexplained (median), with about a third of their features dead by the end of training: 8,192 is
+    more than this model uses per layer. Every number here rests on an imitation of the model; the interventions are
+    what keep it honest.
+    """)
+    _out
     return
 
 
